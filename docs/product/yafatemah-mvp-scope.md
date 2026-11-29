@@ -19,7 +19,7 @@
 
 ### Platform and foundation
 - Backend and frontend integration support.
-- Database schema and migrations for the selected database engine.
+- PostgreSQL schema and migrations for the MVP.
 - Initial administrator account creation through a documented, secure, non-default-password process (not a public installer).
 - Environment configuration, API structure, authentication, and authorization for admin endpoints.
 - Modular application structure for the MVP modules.
@@ -57,8 +57,6 @@ For this release, the CMS must support storing and editing the content that the 
 
 ## 4. Public website content areas
 
-The website content areas identified for the Ya Fatemeh MVP are:
-
 - Applications and software.
 - Nawa and video clips.
 - Reciters' audio.
@@ -70,8 +68,8 @@ The public frontend consumes published content from the CMS APIs. The developer'
 ## 5. Delivery sequence
 
 ### Week 2 — CMS backend and admin capabilities
-- Re-check the existing Laravel foundation and current migrations.
-- Complete the required database decision before freezing the new schema.
+- Audit the existing Laravel foundation and current migrations for PostgreSQL compatibility.
+- Configure PostgreSQL as the primary database and run CI against PostgreSQL.
 - Implement/complete page, application, media, audio/video, category, menu, settings, and public API capabilities.
 - Prepare the admin frontend integration contract and verify protected/public API behavior.
 
@@ -85,13 +83,11 @@ The public frontend consumes published content from the CMS APIs. The developer'
 - Transfer only selected launch content; migrating the full archive of 500+ media items is not part of this release.
 - Support production deployment, domain/HTTPS, storage, database migration, smoke tests, initial backup, and handover documentation.
 
-## 6. Database decision status
+## 6. Database decision
 
-**Database engine: pending product/technical decision.**
+**PostgreSQL is the primary and selected database engine for AFPedia.** The current repository configuration and CI baseline use PostgreSQL 16. The minimum supported production version must be confirmed against the actual hosting provider and validated with migrations and tests.
 
-The current Laravel repository configuration has MySQL and SQLite connections; the existing architecture and deployment notes identify MySQL 8+ / MariaDB 10.6+ as initial targets. The project task brief mentions PostgreSQL. No new database-dependent schema is to be frozen on the assumption that PostgreSQL has already been selected.
-
-Before the first release schema is finalized, choose the production database engine and validate the actual CI and hosting matrix. Keep migrations portable where practical, but do not claim cross-engine compatibility without running the migrations and tests against each supported engine.
+SQLite may remain available for isolated lightweight tests only where appropriate; it is not the production database. MySQL/MariaDB are not current supported targets for this release unless explicitly reintroduced and tested in a future decision.
 
 ## 7. Explicit exclusions for this release
 
