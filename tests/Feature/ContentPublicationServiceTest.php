@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Application\\Content\\ContentPublicationService;
-use App\\Enums\\UserRole;
-use App\\Models\\Content;
-use App\\Models\\ContentRevision;
-use App\\Models\\ContentTranslation;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Application\Content\ContentPublicationService;
+use App\Enums\UserRole;
+use App\Models\Content;
+use App\Models\ContentRevision;
+use App\Models\ContentTranslation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 final class ContentPublicationServiceTest extends TestCase
 {
