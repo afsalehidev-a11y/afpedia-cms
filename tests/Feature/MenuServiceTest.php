@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Application\\Menus\\MenuService;
-use App\\Models\\Content;
-use App\\Models\\ContentTranslation;
-use App\\Models\\Menu;
-use App\\Models\\MenuItem;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Application\Menus\MenuService;
+use App\Models\Content;
+use App\Models\ContentTranslation;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 final class MenuServiceTest extends TestCase
 {
