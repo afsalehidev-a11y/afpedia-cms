@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\\Application\\Menus;
+namespace App\Application\Menus;
 
-use App\\Models\\Menu;
-use App\\Models\\MenuItem;
-use App\\Models\\ContentTranslation;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\ContentTranslation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class MenuService
 {
