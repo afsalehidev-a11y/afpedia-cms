@@ -4,9 +4,9 @@ AFPedia CMS is open-source software installed independently on each organization
 
 ## Platform
 - PHP 8.2+ and Laravel 12.
-- MySQL 8+ or MariaDB 10.6+ are initial targets; validate against actual shared-hosting providers before release.
+- PostgreSQL 16 is the primary database for the current development baseline. The supported production PostgreSQL version must be confirmed against the actual hosting environment.
 - Modular Monolith: one deployable application organized into bounded modules.
-- Browser-based installation is a core requirement; customers must not need SSH or Composer.
+- Browser-based installation is not part of the Ya Fatemeh Azar MVP; the first administrator is provisioned through a secure documented process.
 - Each installation owns its database, files, configuration, and backups. No central connection is required after handover.
 
 ## Modules
