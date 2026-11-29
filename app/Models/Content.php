@@ -29,4 +29,9 @@ class Content extends Model
             ->withPivot(['role', 'position'])
             ->orderByPivot('position');
     }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'content_categories');
+    }
 }
