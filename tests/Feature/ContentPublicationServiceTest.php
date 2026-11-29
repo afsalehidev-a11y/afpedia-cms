@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\\Feature;
 
-use App\Application\Content\ContentPublicationService;
-use App\Enums\UserRole;
-use App\Models\Content;
-use App\Models\ContentRevision;
-use App\Models\ContentTranslation;
-use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+use App\\Application\\Content\\ContentPublicationService;
+use App\\Enums\\UserRole;
+use App\\Models\\Content;
+use App\\Models\\ContentRevision;
+use App\\Models\\ContentTranslation;
+use App\\Models\\User;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Tests\\TestCase;
 
 final class ContentPublicationServiceTest extends TestCase
 {
@@ -52,7 +52,11 @@ final class ContentPublicationServiceTest extends TestCase
         self::assertSame('draft', $draft->status);
         self::assertNull($draft->published_at);
         self::assertSame(2, ContentRevision::query()->count());
-        self::assertSame('published', ContentRevision::query()->orderBy('id')->firstOrFail()->snapshot['status']);
+
+        $revisions = ContentRevision::query()->orderBy('id')->get();
+        self::assertSame('draft', $revisions[0]->snapshot['status']);
+        self::assertSame('published', $revisions[1]->snapshot['status']);
+        self::assertNotNull($revisions[1]->snapshot['published_at']);
     }
 
     public function test_repeated_publish_or_unpublish_does_not_create_duplicate_revisions(): void
