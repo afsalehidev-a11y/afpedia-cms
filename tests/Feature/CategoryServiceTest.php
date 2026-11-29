@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Application\\Categories\\CategoryService;
-use App\\Models\\Category;
-use App\\Models\\Content;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Validation\\ValidationException;
-use Tests\\TestCase;
+use App\Application\Categories\CategoryService;
+use App\Models\Category;
+use App\Models\Content;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 final class CategoryServiceTest extends TestCase
 {
@@ -67,7 +67,7 @@ final class CategoryServiceTest extends TestCase
     public function test_it_assigns_matching_and_generic_active_categories(): void
     {
         $service = new CategoryService();
-        $content = Content::query()->create(['type' => 'application', 'author_id' => null]);
+        $content = $this->createApplicationContent();
         $specific = Category::query()->create(['scope' => 'application', 'is_active' => true]);
         $generic = Category::query()->create(['scope' => 'content', 'is_active' => true]);
 
@@ -78,6 +78,7 @@ final class CategoryServiceTest extends TestCase
             $content->fresh()->categories->modelKeys()
         );
     }
+
     private function createApplicationContent(): Content
     {
         $author = User::query()->create([
