@@ -32,9 +32,21 @@ class User extends Authenticatable
         static::creating(function (self $user): void {
             $user->id ??= (string) Str::uuid();
 
+            // ASP.NET Identity's UserManager always derives NormalizedEmail
+            // from Email. Enforce the same invariant for every Eloquent write path.
+            if (is_string($user->email)) {
+                $user->normalized_email = mb_strtoupper(trim($user->email));
+            }
+
             // Match ASP.NET Identity's CmsUser default for every creation path,
             // not only users created through the application service.
             $user->created_at_utc ??= now('UTC');
+        });
+
+        static::updating(function (self $user): void {
+            if ($user->isDirty('email') && is_string($user->email)) {
+                $user->normalized_email = mb_strtoupper(trim($user->email));
+            }
         });
     }
 
