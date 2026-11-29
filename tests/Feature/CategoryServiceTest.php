@@ -7,6 +7,7 @@ namespace Tests\\Feature;
 use App\\Application\\Categories\\CategoryService;
 use App\\Models\\Category;
 use App\\Models\\Content;
+use App\\Models\\User;
 use Illuminate\\Foundation\\Testing\\RefreshDatabase;
 use Illuminate\\Validation\\ValidationException;
 use Tests\\TestCase;
@@ -49,7 +50,7 @@ final class CategoryServiceTest extends TestCase
     public function test_it_rejects_inactive_or_incompatible_categories_for_content(): void
     {
         $service = new CategoryService();
-        $content = Content::query()->create(['type' => 'application', 'author_id' => null]);
+        $content = $this->createApplicationContent();
         $inactive = Category::query()->create(['scope' => 'application', 'is_active' => false]);
         $wrongScope = Category::query()->create(['scope' => 'audio', 'is_active' => true]);
 
@@ -76,5 +77,18 @@ final class CategoryServiceTest extends TestCase
             [$specific->id, $generic->id],
             $content->fresh()->categories->modelKeys()
         );
+    }
+    private function createApplicationContent(): Content
+    {
+        $author = User::query()->create([
+            'name' => 'Category Test Author',
+            'email' => 'category-service-author@example.org',
+            'password' => 'StrongPassword123',
+        ]);
+
+        return Content::query()->create([
+            'type' => 'application',
+            'author_id' => $author->id,
+        ]);
     }
 }
