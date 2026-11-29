@@ -15,6 +15,24 @@ final class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_normalized_email_stays_consistent_for_direct_model_creation_and_updates(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Normalized Email',
+            'email' => '  Mixed.Case@Example.org  ',
+            'normalized_email' => 'UNTRUSTED-VALUE',
+            'password' => 'correct-password',
+            'role' => UserRole::OrganizationManager,
+            'is_active' => true,
+        ]);
+
+        $this->assertSame('MIXED.CASE@EXAMPLE.ORG', $user->fresh()->normalized_email);
+
+        $user->forceFill(['email' => '  Updated.Address@Example.org  '])->save();
+
+        $this->assertSame('UPDATED.ADDRESS@EXAMPLE.ORG', $user->fresh()->normalized_email);
+    }
+
     public function test_active_user_can_sign_in_and_session_is_regenerated(): void
     {
         $user = User::create([
