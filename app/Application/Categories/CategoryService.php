@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\\Application\\Categories;
+namespace App\Application\Categories;
 
-use App\\Models\\Category;
-use App\\Models\\Content;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\Category;
+use App\Models\Content;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class CategoryService
 {
