@@ -11,6 +11,7 @@ use App\Models\ContentRevision;
 use App\Models\ContentTranslation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 final class ContentPublicationServiceTest extends TestCase
@@ -27,6 +28,9 @@ final class ContentPublicationServiceTest extends TestCase
         self::assertSame('published', $published->status);
         self::assertNotNull($published->published_at);
         self::assertSame(1, ContentRevision::query()->count());
+        $revision = ContentRevision::query()->firstOrFail();
+        self::assertSame($translation->id, $revision->translation_id);
+        self::assertSame($editor->id, $revision->editor_id);
         self::assertSame([
             'locale' => 'fa',
             'title' => 'عنوان آزمایشی',
@@ -37,7 +41,24 @@ final class ContentPublicationServiceTest extends TestCase
             'published_at' => null,
             'seo_title' => null,
             'seo_description' => null,
-        ], ContentRevision::query()->firstOrFail()->snapshot);
+        ], $revision->snapshot);
+    }
+
+    public function test_unpersisted_editor_cannot_change_publication_state(): void
+    {
+        $author = $this->createEditor();
+        $translation = $this->createTranslation($author);
+        $unpersistedEditor = new User();
+
+        try {
+            app(ContentPublicationService::class)->publish($translation, $unpersistedEditor);
+            self::fail('Publishing with an unpersisted editor must be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('A persisted editor is required to change publication state.', $exception->getMessage());
+        }
+
+        self::assertSame('draft', $translation->fresh()->status);
+        self::assertSame(0, ContentRevision::query()->count());
     }
 
     public function test_unpublishing_records_the_published_state_then_returns_translation_to_draft(): void
