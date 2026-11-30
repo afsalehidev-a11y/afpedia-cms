@@ -55,4 +55,22 @@ final class SanctumAuthenticationTest extends TestCase
             ->assertJsonPath('id', $user->id)
             ->assertJsonPath('email', 'token-manager@example.org');
     }
+    public function test_inactive_user_is_rejected_even_with_a_valid_personal_access_token(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Inactive User',
+            'email' => 'inactive-api@example.org',
+            'password' => 'correct-password',
+            'role' => UserRole::OrganizationManager,
+            'is_active' => false,
+        ]);
+
+        $token = $user->createToken('automated-test')->plainTextToken;
+
+        $this->withToken($token)
+            ->getJson('/api/v1/user')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This account is inactive.');
+    }
+
 }
