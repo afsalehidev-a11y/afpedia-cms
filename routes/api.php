@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\PageController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -14,4 +15,8 @@ Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request
         'name' => $request->user()->name,
         'email' => $request->user()->email,
     ]);
+});
+
+Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEditors'])->group(function (): void {
+    Route::apiResource('pages', PageController::class);
 });
