@@ -8,7 +8,7 @@ Route::get('/v1/health', fn () => response()->json([
     'application' => 'afpedia-cms',
 ]));
 
-Route::middleware('auth:sanctum')->get('/v1/user', function (Request $request) {
+Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request $request) {
     return response()->json([
         'id' => $request->user()->getKey(),
         'name' => $request->user()->name,
