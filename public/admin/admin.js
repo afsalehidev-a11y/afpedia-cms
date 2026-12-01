@@ -224,7 +224,7 @@ function relationOptions(field, currentValue) {
             return true;
         });
     } else if (relation === 'categories') {
-        records = optionCache.categories || [];
+        records = (optionCache.categories || []).filter(record => key !== 'parent_id' || !editing || String(record.id) !== String(editing.id));
     } else if (relation === 'applications') {
         records = optionCache.applications || [];
     }
@@ -338,6 +338,7 @@ $('item-form').addEventListener('submit', async event => {
     event.preventDefault();
     try {
         const data = formData();
+        if (editing && moduleName === 'audio-video') delete data.type;
         let options;
         if (cfg.upload) {
             const body = new FormData();
