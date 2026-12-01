@@ -89,7 +89,11 @@ final class PublicContentController extends Controller
 
     public function applicationContent(string $slug, Request $request): JsonResponse
     {
-        $locale = $this->locale($request);
+        $filters = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $locale = $filters['locale'];
         $translation = $this->publishedTranslation('application', $slug, $locale);
         $application = Application::query()->where('content_id', $translation->content_id)->firstOrFail();
         $query = $application->linkedContent()->whereIn('contents.type', ['audio', 'video'])
@@ -98,7 +102,7 @@ final class PublicContentController extends Controller
                 'translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
                 'media', 'categories.translations',
             ])->orderBy('sort_order')->orderByDesc('contents.updated_at');
-        $items = $query->paginate((int) $request->input('per_page', 15));
+        $items = $query->paginate($filters['per_page'] ?? 15);
         return $this->paginated($items, fn (Content $content) => $this->contentData($content, true));
     }
 
@@ -135,7 +139,12 @@ final class PublicContentController extends Controller
     private function contentData(Content $content, bool $includeRelations = false): array
     {
         $translation = $content->translations->first();
-        $asset = $content->media->first(fn (Media $media) => in_array($media->pivot->role, ['featured_image', 'audio_asset', 'video_asset'], true));
+        $assetRole = match ($content->type) {
+            'audio' => 'audio_asset',
+            'video' => 'video_asset',
+            default => 'featured_image',
+        };
+        $asset = $content->media->first(fn (Media $media) => $media->pivot->role === $assetRole);
         $data = [
             'id' => $content->getKey(), 'type' => $content->type,
             'title' => $translation?->title, 'slug' => $translation?->slug,

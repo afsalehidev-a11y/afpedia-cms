@@ -95,6 +95,39 @@ final class PublicContentApiTest extends TestCase
             ->assertOk()->assertJsonPath('data.type', 'audio');
     }
 
+
+    public function test_public_audio_video_prefers_the_playable_asset_over_a_featured_image(): void
+    {
+        $author = $this->author();
+        $cover = Media::query()->create([
+            'disk' => 'public', 'path' => 'images/cover.jpg', 'original_name' => 'cover.jpg',
+            'mime_type' => 'image/jpeg', 'size' => 1024, 'uploaded_by' => $author->getKey(),
+        ]);
+        $audio = Media::query()->create([
+            'disk' => 'public', 'path' => 'audio/track.mp3', 'original_name' => 'track.mp3',
+            'mime_type' => 'audio/mpeg', 'size' => 2048, 'uploaded_by' => $author->getKey(),
+        ]);
+        $content = $this->content($author, 'audio', 'track-with-cover', 'published', 'fa');
+        $content->media()->attach($cover->getKey(), ['role' => 'featured_image', 'position' => 0]);
+        $content->media()->attach($audio->getKey(), ['role' => 'audio_asset', 'position' => 1]);
+
+        $this->getJson('/api/v1/public/audio-video/track-with-cover?locale=fa')
+            ->assertOk()->assertJsonPath('data.media.id', $audio->getKey())
+            ->assertJsonPath('data.media.mime_type', 'audio/mpeg');
+    }
+
+    public function test_application_related_content_validates_pagination_bounds(): void
+    {
+        $author = $this->author();
+        $appContent = $this->content($author, 'application', 'validated-app', 'published', 'fa');
+        $appContent->application()->create([]);
+
+        $this->getJson('/api/v1/public/applications/validated-app/content?locale=fa&per_page=0')
+            ->assertUnprocessable();
+        $this->getJson('/api/v1/public/applications/validated-app/content?locale=fa&per_page=101')
+            ->assertUnprocessable();
+    }
+
     private function author(): User
     {
         $user = User::query()->create([
