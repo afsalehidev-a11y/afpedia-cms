@@ -1,37 +1,389 @@
 (function () {
 'use strict';
+
 const moduleName = window.AFPEDIA_MODULE;
 const configs = {
- pages: {title:'مدیریت صفحات', endpoint:'/api/v1/admin/pages', columns:['title','slug','status'], fields:[
-  ['locale','زبان','text','fa'],['title','عنوان','text'],['slug','نشانی یکتا','text'],['excerpt','خلاصه','textarea'],['body','متن صفحه','textarea'],['seo_title','عنوان سئو','text'],['seo_description','توضیحات سئو','textarea'],['status','وضعیت','select','draft|published'],['featured_image_id','شناسه تصویر شاخص','number']
- ]},
- applications: {title:'مدیریت اپلیکیشن‌ها',endpoint:'/api/v1/admin/applications',columns:['title','slug','version','status'],fields:[
-  ['locale','زبان','text','fa'],['title','نام اپلیکیشن','text'],['slug','نشانی یکتا','text'],['excerpt','خلاصه','textarea'],['body','متن اصلی','textarea'],['developer_name','توسعه‌دهنده','text'],['version','نسخه','text'],['package_identifier','شناسه بسته','text'],['platforms','سکوها (با کاما جدا کنید)','text'],['description','توضیحات','textarea'],['prayer_text','متن دعا','textarea'],['privacy_policy','سیاست حریم خصوصی','textarea'],['status','وضعیت','select','draft|published']
- ]},
- media: {title:'مدیریت رسانه‌ها',endpoint:'/api/v1/admin/media',columns:['original_name','mime_type','size'],upload:true,fields:[['file','انتخاب فایل','file']]},
- 'audio-video': {title:'مدیریت صوت و تصویر',endpoint:'/api/v1/admin/audio-video-content',columns:['title','type','status','sort_order'],fields:[
-  ['type','نوع محتوا','select','audio|video'],['locale','زبان','text','fa'],['title','عنوان','text'],['slug','نشانی یکتا','text'],['description','توضیحات','textarea'],['body','متن تکمیلی','textarea'],['media_id','شناسه فایل رسانه','number'],['category_ids','شناسه دسته‌ها (با کاما)','text'],['application_ids','شناسه اپلیکیشن‌ها (با کاما)','text'],['sort_order','ترتیب نمایش','number','0'],['status','وضعیت','select','draft|published']
- ]},
- categories: {title:'مدیریت دسته‌بندی‌ها',endpoint:'/api/v1/admin/categories',columns:['name','slug','scope','is_active'],fields:[
-  ['locale','زبان','text','fa'],['name','نام دسته','text'],['slug','نشانی یکتا','text'],['scope','حوزه','text','content'],['parent_id','شناسه دسته والد','number'],['position','ترتیب','number','0'],['is_active','فعال','select','1|0']
- ]}
+    pages: {
+        title: 'مدیریت صفحات',
+        endpoint: '/api/v1/admin/pages',
+        columns: ['title', 'slug', 'status'],
+        fields: [
+            ['locale', 'زبان', 'text', 'fa'],
+            ['title', 'عنوان', 'text'],
+            ['slug', 'نشانی یکتا', 'text'],
+            ['excerpt', 'خلاصه', 'textarea'],
+            ['body', 'متن صفحه', 'textarea'],
+            ['seo_title', 'عنوان سئو', 'text'],
+            ['seo_description', 'توضیحات سئو', 'textarea'],
+            ['status', 'وضعیت', 'select', 'draft|published'],
+            ['featured_image_id', 'تصویر شاخص', 'relation', 'media:image']
+        ]
+    },
+    applications: {
+        title: 'مدیریت اپلیکیشن‌ها',
+        endpoint: '/api/v1/admin/applications',
+        columns: ['title', 'slug', 'version', 'status'],
+        fields: [
+            ['locale', 'زبان', 'text', 'fa'],
+            ['title', 'نام اپلیکیشن', 'text'],
+            ['slug', 'نشانی یکتا', 'text'],
+            ['excerpt', 'خلاصه', 'textarea'],
+            ['body', 'متن اصلی', 'textarea'],
+            ['seo_title', 'عنوان سئو', 'text'],
+            ['seo_description', 'توضیحات سئو', 'textarea'],
+            ['developer_name', 'توسعه‌دهنده', 'text'],
+            ['version', 'نسخه', 'text'],
+            ['package_identifier', 'شناسه بسته', 'text'],
+            ['platforms', 'سکوها (با کاما جدا کنید)', 'text'],
+            ['description', 'توضیحات اپلیکیشن', 'textarea'],
+            ['prayer_text', 'متن دعا', 'textarea'],
+            ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
+            ['downloads_json', 'لینک‌های دانلود (JSON)', 'textarea'],
+            ['status', 'وضعیت', 'select', 'draft|published']
+        ]
+    },
+    media: {
+        title: 'مدیریت رسانه‌ها',
+        endpoint: '/api/v1/admin/media',
+        columns: ['original_name', 'mime_type', 'size'],
+        upload: true,
+        fields: [['file', 'انتخاب فایل', 'file']]
+    },
+    'audio-video': {
+        title: 'مدیریت صوت و تصویر',
+        endpoint: '/api/v1/admin/audio-video-content',
+        columns: ['title', 'type', 'status', 'sort_order'],
+        fields: [
+            ['type', 'نوع محتوا', 'select', 'audio|video'],
+            ['locale', 'زبان', 'text', 'fa'],
+            ['title', 'عنوان', 'text'],
+            ['slug', 'نشانی یکتا', 'text'],
+            ['description', 'توضیحات', 'textarea'],
+            ['body', 'متن تکمیلی', 'textarea'],
+            ['media_id', 'فایل رسانه', 'relation', 'media:asset'],
+            ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
+            ['application_ids', 'اپلیکیشن‌های مرتبط', 'relation', 'applications'],
+            ['sort_order', 'ترتیب نمایش', 'number', '0'],
+            ['status', 'وضعیت', 'select', 'draft|published']
+        ]
+    },
+    categories: {
+        title: 'مدیریت دسته‌بندی‌ها',
+        endpoint: '/api/v1/admin/categories',
+        columns: ['name', 'slug', 'scope', 'is_active'],
+        fields: [
+            ['locale', 'زبان', 'text', 'fa'],
+            ['name', 'نام دسته', 'text'],
+            ['slug', 'نشانی یکتا', 'text'],
+            ['description', 'توضیحات', 'textarea'],
+            ['scope', 'حوزه', 'text', 'content'],
+            ['parent_id', 'دسته والد', 'relation', 'categories'],
+            ['position', 'ترتیب', 'number', '0'],
+            ['is_active', 'فعال', 'select', '1|0']
+        ]
+    }
 };
-const cfg=configs[moduleName]; if(!cfg)return;
-const $=id=>document.getElementById(id), csrf=document.querySelector('meta[name="csrf-token"]').content;
-let items=[], editing=null;
-$('module-title').textContent=cfg.title; $('module-description').textContent='فهرست، جست‌وجو و مدیریت '+cfg.title;
-function notify(message,ok){const el=$('notice');el.textContent=message;el.className='notice '+(ok?'success':'error');}
-function valueFor(item,key){if(key==='is_active')return item[key]?'1':'0';if(key==='title'||key==='name'){return item.translations?.[0]?.title||item.translations?.[0]?.name||item.title||item.name||'';}if(key==='slug'||key==='status'){return item.translations?.[0]?.[key]??item[key]??'';}return item[key]??'';}
-function headers(){return {'Accept':'application/json','X-CSRF-TOKEN':csrf};}
-async function request(url,options={}){const res=await fetch(url,{credentials:'same-origin',...options,headers:{...headers(),...(options.headers||{})}});let data={};try{data=await res.json();}catch(_){}if(!res.ok){const msg=data.message||Object.values(data.errors||{}).flat().join(' ')||'انجام عملیات ناموفق بود';throw new Error(msg);}return data;}
-async function load(){ $('table-body').innerHTML='<tr><td>در حال بارگذاری...</td></tr>';try{const params=new URLSearchParams({per_page:'50'});if($('status-filter').value)params.set('status',$('status-filter').value);if(moduleName!=='media')params.set('locale','fa');const result=await request(cfg.endpoint+'?'+params);items=result.data||[];render();}catch(e){notify(e.message,false);$('table-body').innerHTML='<tr><td>دریافت اطلاعات ناموفق بود.</td></tr>';}}
-function render(){const cols=cfg.columns;$('table-head').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'<th>عملیات</th></tr>';const term=$('search').value.toLowerCase();const filtered=items.filter(item=>cols.some(c=>String(valueFor(item,c)).toLowerCase().includes(term)));$('table-body').innerHTML=filtered.length?filtered.map(item=>'<tr>'+cols.map(c=>'<td>'+escapeHtml(String(valueFor(item,c)??''))+'</td>').join('')+'<td><button class="secondary edit" data-id="'+item.id+'">ویرایش</button> <button class="danger delete" data-id="'+item.id+'">حذف</button></td></tr>').join(''):'<tr><td colspan="'+(cols.length+1)+'">موردی یافت نشد.</td></tr>';}
-function escapeHtml(v){return v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function openForm(item=null){editing=item;$('editor').hidden=false;$('form-title').textContent=item?'ویرایش مورد':'ایجاد مورد جدید';$('fields').innerHTML=cfg.fields.map(([key,label,type,extra])=>{const val=item?valueFor(item,key):(extra&& !['draft|published','audio|video','1|0'].includes(extra)?extra:'');if(type==='textarea')return '<label class="wide">'+label+'<textarea name="'+key+'" rows="4">'+escapeHtml(String(val??''))+'</textarea></label>';if(type==='select')return '<label>'+label+'<select name="'+key+'">'+extra.split('|').map(v=>'<option value="'+v+'" '+(String(val)===v?'selected':'')+'>'+({'draft':'پیش‌نویس','published':'منتشرشده','audio':'صوت','video':'تصویر','1':'بله','0':'خیر'}[v]||v)+'</option>').join('')+'</select></label>';return '<label>'+label+'<input name="'+key+'" type="'+type+'" '+(type==='file'?'':'value="'+escapeHtml(String(val??''))+'"')+'></label>';}).join('');}
-function formData(){const fd=new FormData($('item-form'));const data={};for(const [k,v] of fd.entries()){if(v instanceof File){if(v.size)data[k]=v;continue;}if(['featured_image_id','media_id','parent_id','position','sort_order'].includes(k)){if(v!=='')data[k]=Number(v);}else if(['category_ids','application_ids'].includes(k)){data[k]=v?String(v).split(',').map(x=>Number(x.trim())).filter(Number.isFinite):[];}else if(k==='platforms'){data[k]=v?String(v).split(',').map(x=>x.trim()).filter(Boolean):[];}else if(k==='is_active'){data[k]=v==='1';}else data[k]=v;}return data;}
-$('create').addEventListener('click',()=>openForm());$('cancel').addEventListener('click',()=>{$('editor').hidden=true;});
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('status-filter').addEventListener('change',load);
-$('item-form').addEventListener('submit',async e=>{e.preventDefault();try{const data=formData();let options;if(cfg.upload){const fd=new FormData();fd.append('file',data.file);options={method:'POST',body:fd};}else{options={method:editing?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)};}await request(cfg.endpoint+(editing?'/'+editing.id:''),options);notify('اطلاعات با موفقیت ذخیره شد.',true);$('editor').hidden=true;await load();}catch(err){notify(err.message,false);}});
-$('table-body').addEventListener('click',async e=>{const id=e.target.dataset.id;if(!id)return;const item=items.find(x=>String(x.id)===id);if(e.target.classList.contains('edit')){if(moduleName==='media'){notify('ویرایش اطلاعات رسانه در این مرحله پشتیبانی نمی‌شود.',false);return;}try{const detail=await request(cfg.endpoint+'/'+id);const record=detail.data;const translation=record.translations?.find(t=>t.locale==='fa')||record.translations?.[0]||{};const merged={...record,...translation};if(moduleName==='audio-video'){merged.media_id=record.media?.id;merged.category_ids=record.category_ids?.join(',');merged.application_ids=record.application_ids?.join(',');}openForm(merged);}catch(err){notify(err.message,false);}}if(e.target.classList.contains('delete')){if(!confirm('این مورد حذف شود؟'))return;try{await request(cfg.endpoint+'/'+id,{method:'DELETE'});notify('مورد با موفقیت حذف شد.',true);await load();}catch(err){notify(err.message,false);}}});
+
+const cfg = configs[moduleName];
+if (!cfg) return;
+
+const $ = id => document.getElementById(id);
+const csrf = document.querySelector('meta[name="csrf-token"]').content;
+let items = [];
+let editing = null;
+let optionCache = {};
+
+$('module-title').textContent = cfg.title;
+$('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
+
+function notify(message, success) {
+    const el = $('notice');
+    el.textContent = message;
+    el.className = 'notice ' + (success ? 'success' : 'error');
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+}
+
+function selectedTranslation(item, key) {
+    const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+    return item.translations?.find(row => row.locale === locale)?.[key]
+        ?? item.translations?.[0]?.[key]
+        ?? '';
+}
+
+function valueFor(item, key) {
+    if (key === 'title' || key === 'name' || key === 'slug' || key === 'status'
+        || key === 'excerpt' || key === 'body' || key === 'seo_title' || key === 'seo_description') {
+        return selectedTranslation(item, key);
+    }
+    if (key === 'is_active') return item[key] ? '1' : '0';
+    if (key === 'featured_image_id') return item.featured_image?.id ?? '';
+    if (key === 'media_id') return item.media?.id ?? '';
+    if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
+    if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
+    if (key === 'description' && moduleName === 'applications') {
+        const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+        const translation = item.application_translations?.find(row => row.locale === locale)
+            || item.application_translations?.[0];
+        return translation?.description ?? '';
+    }
+    if (key === 'prayer_text' || key === 'privacy_policy') {
+        const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
+        const translation = item.application_translations?.find(row => row.locale === locale)
+            || item.application_translations?.[0];
+        return translation?.[key] ?? '';
+    }
+    if (key === 'platforms') return Array.isArray(item[key]) ? item[key].join(', ') : (item[key] ?? '');
+    return item?.[key] ?? '';
+}
+
+function headers() {
+    return { Accept: 'application/json', 'X-CSRF-TOKEN': csrf };
+}
+
+async function request(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: { ...headers(), ...(options.headers || {}) }
+    });
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok) {
+        const message = data.message || Object.values(data.errors || {}).flat().join(' ')
+            || 'انجام عملیات ناموفق بود';
+        throw new Error(message);
+    }
+    return data;
+}
+
+async function load() {
+    $('table-body').innerHTML = '<tr><td>در حال بارگذاری...</td></tr>';
+    try {
+        const params = new URLSearchParams({ per_page: '100' });
+        if ($('status-filter').value) params.set('status', $('status-filter').value);
+        if (moduleName !== 'media') params.set('locale', 'fa');
+        const result = await request(cfg.endpoint + '?' + params);
+        items = result.data || [];
+        render();
+    } catch (error) {
+        notify(error.message, false);
+        $('table-body').innerHTML = '<tr><td>دریافت اطلاعات ناموفق بود.</td></tr>';
+    }
+}
+
+function render() {
+    const columns = cfg.columns;
+    $('table-head').innerHTML = '<tr>' + columns.map(column => '<th>' + escapeHtml(column) + '</th>').join('')
+        + '<th>عملیات</th></tr>';
+    const term = $('search').value.toLocaleLowerCase();
+    const filtered = items.filter(item => columns.some(column =>
+        String(valueFor(item, column)).toLocaleLowerCase().includes(term)));
+    $('table-body').innerHTML = filtered.length
+        ? filtered.map(item => '<tr>' + columns.map(column =>
+            '<td>' + escapeHtml(valueFor(item, column)) + '</td>').join('')
+            + '<td><button class="secondary edit" data-id="' + item.id + '">ویرایش</button> '
+            + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
+        : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
+}
+
+async function loadOptions() {
+    const requests = [];
+    if (cfg.fields.some(field => field[2] === 'relation' && field[3].startsWith('media:'))) {
+        const kind = moduleName === 'pages' ? 'image' : 'all';
+        requests.push(request('/api/v1/admin/media?per_page=100' + (kind === 'image' ? '&kind=image' : ''))
+            .then(result => { optionCache.media = result.data || []; }));
+    }
+    if (cfg.fields.some(field => field[3] === 'categories')) {
+        requests.push(request('/api/v1/admin/categories?per_page=100&locale=fa&is_active=1')
+            .then(result => { optionCache.categories = result.data || []; }));
+    }
+    if (cfg.fields.some(field => field[3] === 'applications')) {
+        requests.push(request('/api/v1/admin/applications?per_page=100&locale=fa')
+            .then(result => { optionCache.applications = result.data || []; }));
+    }
+    await Promise.all(requests);
+}
+
+function relationOptions(field, currentValue) {
+    const [key, , , relation] = field;
+    let records = [];
+    if (relation.startsWith('media:')) {
+        records = (optionCache.media || []).filter(media => {
+            if (relation === 'media:image') return media.mime_type.startsWith('image/');
+            if (key === 'media_id') {
+                const prefix = $('fields').querySelector('[name="type"]')?.value === 'audio' ? 'audio/' : 'video/';
+                return media.mime_type.startsWith(prefix);
+            }
+            return true;
+        });
+    } else if (relation === 'categories') {
+        records = optionCache.categories || [];
+    } else if (relation === 'applications') {
+        records = optionCache.applications || [];
+    }
+    const multiple = key === 'category_ids' || key === 'application_ids';
+    const values = multiple ? (Array.isArray(currentValue) ? currentValue.map(String) : []) : [String(currentValue ?? '')];
+    const options = records.map(record => {
+        const label = record.original_name
+            || record.translations?.find(row => row.locale === 'fa')?.title
+            || record.translations?.find(row => row.locale === 'fa')?.name
+            || record.translations?.[0]?.title
+            || record.translations?.[0]?.name
+            || ('#' + record.id);
+        return '<option value="' + record.id + '" ' + (values.includes(String(record.id)) ? 'selected' : '') + '>'
+            + escapeHtml(label) + '</option>';
+    }).join('');
+    return '<select name="' + key + '" ' + (multiple ? 'multiple size="5"' : '') + '>'
+        + (multiple ? '' : '<option value="">— بدون انتخاب —</option>') + options + '</select>';
+}
+
+function renderField(field, item) {
+    const [key, label, type, extra] = field;
+    const value = item ? valueFor(item, key) : (extra && !['draft|published', 'audio|video', '1|0'].includes(extra) ? extra : '');
+    if (type === 'relation') {
+        return '<label' + (key === 'category_ids' || key === 'application_ids' ? ' class="wide"' : '') + '>'
+            + label + relationOptions(field, value) + '</label>';
+    }
+    if (type === 'textarea') {
+        return '<label class="wide">' + label + '<textarea name="' + key + '" rows="4">'
+            + escapeHtml(value) + '</textarea></label>';
+    }
+    if (type === 'select') {
+        return '<label>' + label + '<select name="' + key + '">'
+            + extra.split('|').map(option => '<option value="' + option + '" '
+                + (String(value) === option ? 'selected' : '') + '>'
+                + escapeHtml(({ draft: 'پیش‌نویس', published: 'منتشرشده', audio: 'صوت', video: 'تصویر', 1: 'بله', 0: 'خیر' })[option] || option)
+                + '</option>').join('') + '</select></label>';
+    }
+    return '<label>' + label + '<input name="' + key + '" type="' + type + '" '
+        + (type === 'file' ? '' : 'value="' + escapeHtml(value) + '"') + '></label>';
+}
+
+async function openForm(item = null) {
+    try {
+        await loadOptions();
+        editing = item;
+        $('editor').hidden = false;
+        $('form-title').textContent = item ? 'ویرایش مورد' : 'ایجاد مورد جدید';
+        $('fields').innerHTML = cfg.fields.map(field => renderField(field, item)).join('');
+        const typeSelect = $('fields').querySelector('[name="type"]');
+        if (typeSelect) typeSelect.addEventListener('change', () => {
+            const mediaField = cfg.fields.find(field => field[0] === 'media_id');
+            const mediaSelect = $('fields').querySelector('[name="media_id"]');
+            if (mediaField && mediaSelect) {
+                const selected = mediaSelect.value;
+                mediaSelect.innerHTML = relationOptions(mediaField, selected);
+            }
+        });
+    } catch (error) {
+        notify('بارگذاری گزینه‌های فرم ناموفق بود: ' + error.message, false);
+    }
+}
+
+function formData() {
+    const form = $('item-form');
+    const data = {};
+    const multiNames = ['category_ids', 'application_ids'];
+    const formData = new FormData(form);
+    for (const [key, value] of formData.entries()) {
+        if (value instanceof File) {
+            if (value.size) data[key] = value;
+            continue;
+        }
+        if (multiNames.includes(key)) {
+            if (!Array.isArray(data[key])) data[key] = [];
+            data[key].push(Number(value));
+        } else if (['featured_image_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
+            if (value !== '') data[key] = Number(value);
+        } else if (key === 'platforms') {
+            data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
+        } else if (key === 'is_active') {
+            data[key] = value === '1';
+        } else if (key === 'downloads_json') {
+            if (value.trim()) {
+                try { data.downloads = JSON.parse(value); }
+                catch (_) { throw new Error('ساختار JSON لینک‌های دانلود معتبر نیست.'); }
+                if (!Array.isArray(data.downloads)) throw new Error('لینک‌های دانلود باید به صورت آرایه JSON باشند.');
+            } else {
+                data.downloads = [];
+            }
+        } else {
+            data[key] = value;
+        }
+    }
+    return data;
+}
+
+$('create').addEventListener('click', () => openForm());
+$('cancel').addEventListener('click', () => { $('editor').hidden = true; });
+$('refresh').addEventListener('click', load);
+$('search').addEventListener('input', render);
+$('status-filter').addEventListener('change', load);
+
+$('item-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+        const data = formData();
+        let options;
+        if (cfg.upload) {
+            const body = new FormData();
+            body.append('file', data.file);
+            options = { method: 'POST', body };
+        } else {
+            options = {
+                method: editing ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            };
+        }
+        await request(cfg.endpoint + (editing ? '/' + editing.id : ''), options);
+        notify('اطلاعات با موفقیت ذخیره شد.', true);
+        $('editor').hidden = true;
+        await load();
+    } catch (error) {
+        notify(error.message, false);
+    }
+});
+
+$('table-body').addEventListener('click', async event => {
+    const target = event.target;
+    const id = target.dataset.id;
+    if (!id) return;
+    const item = items.find(record => String(record.id) === id);
+    if (target.classList.contains('edit')) {
+        if (moduleName === 'media') {
+            notify('ویرایش فایل رسانه در این مرحله پشتیبانی نمی‌شود؛ فایل را حذف و نسخه جدید را بارگذاری کنید.', false);
+            return;
+        }
+        try {
+            const response = await request(cfg.endpoint + '/' + id);
+            const record = response.data;
+            const merged = { ...record, ...(record.translations?.find(row => row.locale === 'fa') || record.translations?.[0] || {}) };
+            if (moduleName === 'audio-video') {
+                merged.media_id = record.media?.id ?? '';
+                merged.category_ids = record.category_ids || [];
+                merged.application_ids = record.application_ids || [];
+            }
+            await openForm(merged);
+        } catch (error) {
+            notify(error.message, false);
+        }
+    } else if (target.classList.contains('delete')) {
+        if (!confirm('این مورد حذف شود؟')) return;
+        try {
+            await request(cfg.endpoint + '/' + id, { method: 'DELETE' });
+            notify('مورد با موفقیت حذف شد.', true);
+            await load();
+        } catch (error) {
+            notify(error.message, false);
+        }
+    }
+});
+
 load();
 })();
