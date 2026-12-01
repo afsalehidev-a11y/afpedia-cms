@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\Application;
-use App\Models\Category;
 use App\Models\Content;
 use App\Models\Media;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -17,11 +18,17 @@ final class PublicContentApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\CmsRoleSeeder::class);
+    }
+
     public function test_public_pages_expose_only_published_translation_for_requested_locale(): void
     {
         $author = $this->author();
         $published = $this->content($author, 'page', 'published-page', 'published', 'fa');
-        $draft = $this->content($author, 'page', 'draft-page', 'draft', 'fa');
+        $this->content($author, 'page', 'draft-page', 'draft', 'fa');
         $this->content($author, 'page', 'english-page', 'published', 'en');
 
         $this->getJson('/api/v1/public/pages?locale=fa')
@@ -74,8 +81,8 @@ final class PublicContentApiTest extends TestCase
             'disk' => 'public', 'path' => 'audio/public.mp3', 'original_name' => 'public.mp3',
             'mime_type' => 'audio/mpeg', 'size' => 2048, 'uploaded_by' => $author->getKey(),
         ]);
-        $audio = $this->content($author, 'audio', 'published-track', 'published', 'fa');
-        $audio->media()->attach($media->getKey(), ['role' => 'audio_asset', 'position' => 0]);
+        $this->content($author, 'audio', 'published-track', 'published', 'fa')
+            ->media()->attach($media->getKey(), ['role' => 'audio_asset', 'position' => 0]);
         $this->content($author, 'video', 'draft-video', 'draft', 'fa');
 
         $this->getJson('/api/v1/public/audio-video?locale=fa&type=audio')
@@ -90,10 +97,13 @@ final class PublicContentApiTest extends TestCase
 
     private function author(): User
     {
-        return User::query()->create([
+        $user = User::query()->create([
             'name' => 'Public API Test', 'email' => Str::uuid().'@example.org',
-            'password' => 'ValidPassword123', 'role' => 'author', 'is_active' => true,
+            'password' => 'ValidPassword123', 'role' => UserRole::Author, 'is_active' => true,
         ]);
+        $role = Role::query()->where('normalized_name', mb_strtoupper(UserRole::Author->value))->firstOrFail();
+        $user->roles()->attach($role);
+        return $user;
     }
 
     private function content(User $author, string $type, string $slug, string $status, string $locale): Content
