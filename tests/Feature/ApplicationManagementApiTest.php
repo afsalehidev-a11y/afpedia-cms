@@ -60,6 +60,7 @@ final class ApplicationManagementApiTest extends TestCase
             'downloads' => [],
         ])->assertOk()
             ->assertJsonPath('data.translations.0.title', 'اپلیکیشن ویرایش‌شده')
+            ->assertJsonPath('data.application_translations.0.description', 'توضیحات اپلیکیشن')
             ->assertJsonPath('data.version', '1.1.0')
             ->assertJsonCount(0, 'data.downloads');
 
