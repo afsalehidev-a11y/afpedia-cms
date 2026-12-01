@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,9 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login')->name('login.store');
 });
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');\n\nRoute::middleware(['auth', 'active', 'can:ContentEditors'])->prefix('admin')->name('admin.')->group(function (): void {\n    Route::get('/', AdminDashboardController::class)->name('dashboard');\n    Route::get('/{module}', [AdminDashboardController::class, 'module'])->name('module');\n});
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware(['auth', 'active', 'can:ContentEditors'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/', AdminDashboardController::class)->name('dashboard');
+    Route::get('/{module}', [AdminDashboardController::class, 'module'])->name('module');
+});
