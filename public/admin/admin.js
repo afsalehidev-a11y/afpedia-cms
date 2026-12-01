@@ -165,7 +165,7 @@ async function load() {
     $('table-body').innerHTML = '<tr><td>در حال بارگذاری...</td></tr>';
     try {
         const params = new URLSearchParams({ per_page: '100' });
-        if ($('status-filter').value) params.set('status', $('status-filter').value);
+        if (['pages', 'applications', 'audio-video'].includes(moduleName) && $('status-filter').value) params.set('status', $('status-filter').value);
         if (moduleName !== 'media') params.set('locale', 'fa');
         const result = await request(cfg.endpoint + '?' + params);
         items = result.data || [];
@@ -180,6 +180,7 @@ function render() {
     const columns = cfg.columns;
     $('table-head').innerHTML = '<tr>' + columns.map(column => '<th>' + escapeHtml(column) + '</th>').join('')
         + '<th>عملیات</th></tr>';
+    $('status-filter').hidden = !['pages', 'applications', 'audio-video'].includes(moduleName);
     const term = $('search').value.toLocaleLowerCase();
     const filtered = items.filter(item => columns.some(column =>
         String(valueFor(item, column)).toLocaleLowerCase().includes(term)));
@@ -216,7 +217,8 @@ function relationOptions(field, currentValue) {
         records = (optionCache.media || []).filter(media => {
             if (relation === 'media:image') return media.mime_type.startsWith('image/');
             if (key === 'media_id') {
-                const prefix = $('fields').querySelector('[name="type"]')?.value === 'audio' ? 'audio/' : 'video/';
+                const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
+                const prefix = selectedType === 'audio' ? 'audio/' : 'video/';
                 return media.mime_type.startsWith(prefix);
             }
             return true;
@@ -315,6 +317,13 @@ function formData() {
         } else {
             data[key] = value;
         }
+    }
+    for (const name of multiNames) {
+        if (form.querySelector('[name="' + name + '"]')) data[name] = data[name] || [];
+    }
+    for (const name of ['featured_image_id', 'parent_id']) {
+        const control = form.querySelector('[name="' + name + '"]');
+        if (control && control.value === '') data[name] = null;
     }
     return data;
 }

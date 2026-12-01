@@ -45,6 +45,8 @@ jobs:
           coverage: none
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
+      - name: JavaScript syntax
+        run: node --check public/admin/admin.js
       - name: PHP syntax
         run: find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run test suite against PostgreSQL
