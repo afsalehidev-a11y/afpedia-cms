@@ -36,6 +36,22 @@ final class AdminDashboardTest extends TestCase
         }
     }
 
+
+    public function test_admin_modules_render_the_management_shell_and_javascript_asset(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+
+        foreach (['pages', 'applications', 'media', 'audio-video', 'categories'] as $module) {
+            $response = $this->actingAs($author)->get('/admin/'.$module);
+
+            $response->assertOk()
+                ->assertSee('id="item-form"', false)
+                ->assertSee('id="table-body"', false)
+                ->assertSee('id="notice"', false)
+                ->assertSee('admin/admin.js');
+        }
+    }
+
     public function test_authenticated_user_without_content_editor_role_is_forbidden(): void
     {
         $user = User::query()->create([
