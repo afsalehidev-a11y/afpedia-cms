@@ -48,7 +48,7 @@ final class AuthenticationTest extends TestCase
             'password' => 'correct-password',
         ]);
 
-        $response->assertRedirect('/');
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
         $this->assertSame(0, $user->fresh()->access_failed_count);
     }
@@ -67,7 +67,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => '  MANAGER@EXAMPLE.ORG ',
             'password' => 'correct-password',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
     }
@@ -86,7 +86,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => 'LEGACY@EXAMPLE.ORG',
             'password' => 'correct-password',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
     }
@@ -158,7 +158,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'correct-password',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame(0, $user->fresh()->access_failed_count);
@@ -190,7 +190,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'correct-password',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -208,7 +208,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'correct-password',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertSame(0, $user->fresh()->access_failed_count);
         $this->assertNull($user->fresh()->lockout_end);
@@ -234,7 +234,7 @@ final class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => $password,
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($user);
         $user->refresh();

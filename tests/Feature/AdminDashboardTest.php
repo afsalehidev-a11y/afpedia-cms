@@ -42,7 +42,7 @@ final class AdminDashboardTest extends TestCase
             'name' => 'No CMS Role',
             'email' => 'no-role-'.Str::uuid().'@example.org',
             'password' => 'ValidPassword123',
-            'role' => UserRole::Reader,
+            'role' => UserRole::Author,
             'is_active' => true,
         ]);
 
