@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\AudioVideoContentController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\PageController;
 use App\Http\Controllers\Api\Admin\MediaController;
+use App\Http\Controllers\Api\Public\PublicContentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,16 @@ Route::get('/v1/health', fn () => response()->json([
     'status' => 'ok',
     'application' => 'afpedia-cms',
 ]));
+
+Route::prefix('/v1/public')->group(function (): void {
+    Route::get('pages', [PublicContentController::class, 'pages']);
+    Route::get('pages/{slug}', [PublicContentController::class, 'page']);
+    Route::get('applications', [PublicContentController::class, 'applications']);
+    Route::get('applications/{slug}/content', [PublicContentController::class, 'applicationContent']);
+    Route::get('applications/{slug}', [PublicContentController::class, 'application']);
+    Route::get('audio-video', [PublicContentController::class, 'audioVideo']);
+    Route::get('audio-video/{slug}', [PublicContentController::class, 'audioVideoItem']);
+});
 
 Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request $request) {
     return response()->json([
