@@ -91,6 +91,20 @@ final class AudioVideoContentApiTest extends TestCase
         $this->assertDatabaseMissing('contents', ['type' => 'audio']);
     }
 
+    public function test_content_type_cannot_be_changed_after_creation(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $audio = $this->media($author, 'audio/mpeg', 'immutable.mp3');
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/audio-video-content', [
+            'type' => 'audio', 'locale' => 'fa', 'title' => 'صوت', 'slug' => 'immutable-audio',
+            'media_id' => $audio->getKey(),
+        ])->assertCreated();
+
+        $this->patchJson('/api/v1/admin/audio-video-content/'.$created->json('data.id'), [
+            'type' => 'video', 'locale' => 'fa',
+        ])->assertUnprocessable();
+    }
+
     public function test_reorder_accepts_only_audio_video_content(): void
     {
         $author = $this->userWithRole(UserRole::Author);

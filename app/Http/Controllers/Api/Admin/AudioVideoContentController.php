@@ -174,7 +174,7 @@ final class AudioVideoContentController extends Controller
         }
 
         return $request->validate([
-            'type' => [$creating ? 'required' : 'sometimes', Rule::in(['audio', 'video'])],
+            'type' => [$creating ? 'required' : 'prohibited', Rule::in(['audio', 'video'])],
             'locale' => ['required', 'string', 'max:12'],
             'title' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'],
             'slug' => [$creating ? 'required' : 'sometimes', 'string', 'max:255', $slug],
