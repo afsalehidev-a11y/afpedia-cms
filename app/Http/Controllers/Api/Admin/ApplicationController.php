@@ -131,7 +131,9 @@ final class ApplicationController extends Controller
             $applicationTranslation = $application->translations()->where('locale', $data['locale'])->first();
             $translationAttributes = $this->translationAttributes($data, $application->getKey());
             if ($applicationTranslation) {
-                $applicationTranslation->fill(collect($translationAttributes)->except('application_id')->all())->save();
+                $applicationTranslation->fill(collect($data)->only([
+                    'description', 'prayer_text', 'privacy_policy', 'technical_info',
+                ])->all())->save();
             } else {
                 $application->translations()->create($translationAttributes);
             }
