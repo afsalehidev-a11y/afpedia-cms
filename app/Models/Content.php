@@ -11,7 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Content extends Model
 {
-    protected $fillable = ['type', 'author_id'];
+    protected $fillable = ['type', 'author_id', 'sort_order'];
+
+    protected function casts(): array
+    {
+        return ['sort_order' => 'integer'];
+    }
 
     public function translations(): HasMany
     {
@@ -21,6 +26,12 @@ class Content extends Model
     public function application(): HasOne
     {
         return $this->hasOne(Application::class);
+    }
+
+    public function linkedApplications(): BelongsToMany
+    {
+        return $this->belongsToMany(Application::class, 'content_applications')
+            ->withTimestamps();
     }
 
     public function media(): BelongsToMany

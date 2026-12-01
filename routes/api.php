@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\ApplicationController;
+use App\Http\Controllers\Api\Admin\AudioVideoContentController;
 use App\Http\Controllers\Api\Admin\PageController;
 use App\Http\Controllers\Api\Admin\MediaController;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request
 });
 
 Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEditors'])->group(function (): void {
+    Route::patch('audio-video-content/reorder', [AudioVideoContentController::class, 'reorder']);
+    Route::apiResource('audio-video-content', AudioVideoContentController::class);
     Route::apiResource('pages', PageController::class);
     Route::apiResource('applications', ApplicationController::class);
     Route::apiResource('media', MediaController::class)->only(['index', 'store', 'show', 'destroy']);
