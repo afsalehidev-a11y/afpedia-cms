@@ -70,7 +70,9 @@ final class PublicContentController extends Controller
             ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'))
             ->with([
                 'translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
-                'media', 'categories.translations',
+                'media',
+                'categories' => fn ($q) => $q->where('is_active', true),
+                'categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
             ])->orderBy('sort_order')->orderByDesc('updated_at');
         return $this->paginated($query->paginate($filters['per_page'] ?? 15), fn (Content $content) => $this->contentData($content, true));
     }
@@ -82,7 +84,9 @@ final class PublicContentController extends Controller
             ->where('status', 'published')->whereHas('content', fn ($q) => $q->whereIn('type', ['audio', 'video']))->firstOrFail();
         $content = $translation->content()->with([
             'translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
-            'media', 'categories.translations',
+            'media',
+            'categories' => fn ($q) => $q->where('is_active', true),
+            'categories.translations' => fn ($q) => $q->where('locale', $locale),
         ])->firstOrFail();
         return response()->json(['data' => $this->contentData($content, true)]);
     }
@@ -100,7 +104,9 @@ final class PublicContentController extends Controller
             ->whereHas('translations', fn ($q) => $q->where('locale', $locale)->where('status', 'published'))
             ->with([
                 'translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
-                'media', 'categories.translations',
+                'media',
+                'categories' => fn ($q) => $q->where('is_active', true),
+                'categories.translations' => fn ($q) => $q->where('locale', $locale),
             ])->orderBy('sort_order')->orderByDesc('contents.updated_at');
         $items = $query->paginate($filters['per_page'] ?? 15);
         return $this->paginated($items, fn (Content $content) => $this->contentData($content, true));
