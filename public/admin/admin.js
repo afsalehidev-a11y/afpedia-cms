@@ -117,7 +117,8 @@ function selectedTranslation(item, key) {
 
 function valueFor(item, key) {
     if (key === 'title' || key === 'name' || key === 'slug' || key === 'status'
-        || key === 'excerpt' || key === 'body' || key === 'seo_title' || key === 'seo_description') {
+        || key === 'excerpt' || key === 'body' || key === 'seo_title' || key === 'seo_description'
+        || (key === 'description' && moduleName === 'audio-video')) {
         return selectedTranslation(item, key);
     }
     if (key === 'is_active') return item[key] ? '1' : '0';
@@ -263,7 +264,7 @@ function renderField(field, item) {
                 + '</option>').join('') + '</select></label>';
     }
     return '<label>' + label + '<input name="' + key + '" type="' + type + '" '
-        + (type === 'file' ? '' : 'value="' + escapeHtml(value) + '"') + '></label>';
+        + (type === 'file' ? 'required' : 'value="' + escapeHtml(value) + '"') + '></label>';
 }
 
 async function openForm(item = null) {
