@@ -115,4 +115,49 @@ final class CategoryService
             $lockedContent->categories()->sync($ids);
         });
     }
+    /**
+     * Replace all content assignments for a category after validating the
+     * category's active state and compatibility with every selected content type.
+     *
+     * @param array<int, int> $contentIds
+     */
+    public function syncCategoryContents(Category $category, array $contentIds): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $contentIds)));
+
+        if (count($ids) !== count($contentIds) || array_filter($ids, fn (int $id): bool => $id < 1) !== []) {
+            throw ValidationException::withMessages([
+                'content_ids' => 'Content IDs must be unique positive integers.',
+            ]);
+        }
+
+        DB::transaction(function () use ($category, $ids): void {
+            $lockedCategory = Category::query()->lockForUpdate()->findOrFail($category->getKey());
+
+            if (! $lockedCategory->is_active && $ids !== []) {
+                throw ValidationException::withMessages([
+                    'content_ids' => 'Inactive categories cannot be assigned to content.',
+                ]);
+            }
+
+            $contents = Content::query()->whereIn('id', $ids)->lockForUpdate()->get();
+
+            if ($contents->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'content_ids' => 'One or more selected content records do not exist.',
+                ]);
+            }
+
+            foreach ($contents as $content) {
+                if ($lockedCategory->scope !== 'content' && $lockedCategory->scope !== $content->type) {
+                    throw ValidationException::withMessages([
+                        'content_ids' => 'The category scope is not compatible with every selected content type.',
+                    ]);
+                }
+            }
+
+            $lockedCategory->contents()->sync($ids);
+        });
+    }
+
 }
