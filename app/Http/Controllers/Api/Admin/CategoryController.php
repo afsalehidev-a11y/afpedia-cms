@@ -37,6 +37,15 @@ final class CategoryController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validateData($request, true);
+        if (isset($data['parent_id'])) {
+            $parent = Category::query()->findOrFail($data['parent_id']);
+            $scope = $data['scope'] ?? 'content';
+            if ($parent->scope !== $scope) {
+                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    'parent_id' => ['Parent and child categories must have the same scope.'],
+                ]);
+            }
+        }
         $category = DB::transaction(function () use ($data): Category {
             $category = Category::query()->create([
                 'parent_id' => $data['parent_id'] ?? null, 'scope' => $data['scope'] ?? 'content',
@@ -62,7 +71,13 @@ final class CategoryController extends Controller
         $category = Category::query()->with('translations')->findOrFail($id);
         $data = $this->validateData($request, false, $category);
         $category = DB::transaction(function () use ($category, $data): Category {
-            $category->fill(collect($data)->only(['parent_id', 'scope', 'position', 'is_active'])->all())->save();
+            $category->fill(collect($data)->only(['scope', 'position', 'is_active'])->all())->save();
+            if (array_key_exists('parent_id', $data)) {
+                app(CategoryService::class)->changeParent(
+                    $category,
+                    $data['parent_id'] === null ? null : (int) $data['parent_id']
+                );
+            }
             $translation = $category->translations()->where('locale', $data['locale'])->first();
             if (! $translation) {
                 abort_unless(isset($data['name'], $data['slug']), 422, 'Name and slug are required to add a translation.');
@@ -100,12 +115,7 @@ final class CategoryController extends Controller
             'content_ids' => ['required', 'array'],
             'content_ids.*' => ['required', 'integer', 'distinct', 'exists:contents,id'],
         ]);
-        foreach ($data['content_ids'] as $contentId) {
-            $content = Content::query()->findOrFail($contentId);
-            $categoryService->syncContentCategories($content, [$category->getKey()]);
-        }
-        $assignedContentIds = $category->contents()->pluck('contents.id')->all();
-        $category->contents()->detach(array_diff($assignedContentIds, $data['content_ids']));
+        $categoryService->syncCategoryContents($category, $data['content_ids']);
         return response()->json(['message' => 'Category content relations updated.']);
     }
 
@@ -151,21 +161,23 @@ final class CategoryController extends Controller
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
-        if ($category && array_key_exists('parent_id', $data) && $data['parent_id'] !== null) {
-            $parentId = (int) $data['parent_id'];
-            $visited = [];
+        $targetScope = $data['scope'] ?? $category?->scope ?? 'content';
+        $parentId = array_key_exists('parent_id', $data) ? $data['parent_id'] : $category?->parent_id;
 
-            while ($parentId !== null && ! in_array($parentId, $visited, true)) {
-                if ($parentId === (int) $category->getKey()) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'parent_id' => ['A category cannot be moved beneath one of its descendants.'],
-                    ]);
-                }
-
-                $visited[] = $parentId;
-                $nextParentId = Category::query()->whereKey($parentId)->value('parent_id');
-                $parentId = $nextParentId === null ? null : (int) $nextParentId;
+        if ($parentId !== null) {
+            $parent = Category::query()->findOrFail($parentId);
+            if ($parent->scope !== $targetScope) {
+                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    'parent_id' => ['Parent and child categories must have the same scope.'],
+                ]);
             }
+        }
+
+        if ($category && $targetScope !== $category->scope
+            && $category->children()->where('scope', '!=', $targetScope)->exists()) {
+            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                'scope' => ['A category scope cannot change while it has children with a different scope.'],
+            ]);
         }
 
         return $data;
