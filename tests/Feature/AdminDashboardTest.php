@@ -48,6 +48,7 @@ final class AdminDashboardTest extends TestCase
                 ->assertSee('id="item-form"', false)
                 ->assertSee('id="table-body"', false)
                 ->assertSee('id="notice"', false)
+                ->assertSee('id="pagination"', false)
                 ->assertSee('admin/admin.js');
         }
     }

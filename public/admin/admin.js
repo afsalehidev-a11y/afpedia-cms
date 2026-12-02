@@ -173,8 +173,14 @@ async function load() {
         if (moduleName !== 'media') params.set('locale', 'fa');
         const result = await request(cfg.endpoint + '?' + params);
         items = result.data || [];
-        currentPage = Number(result.meta?.current_page || currentPage);
+        const responsePage = Number(result.meta?.current_page || currentPage);
         lastPage = Number(result.meta?.last_page || 1);
+        if (currentPage > lastPage && currentPage > 1) {
+            currentPage = lastPage;
+            await load();
+            return;
+        }
+        currentPage = responsePage;
         totalItems = Number(result.meta?.total || items.length);
         render();
     } catch (error) {
@@ -347,7 +353,10 @@ $('create').addEventListener('click', () => openForm());
 $('cancel').addEventListener('click', () => { $('editor').hidden = true; });
 $('refresh').addEventListener('click', load);
 $('search').addEventListener('input', render);
-$('status-filter').addEventListener('change', load);
+$('status-filter').addEventListener('change', () => {
+    currentPage = 1;
+    load();
+});
 
 $('item-form').addEventListener('submit', async event => {
     event.preventDefault();

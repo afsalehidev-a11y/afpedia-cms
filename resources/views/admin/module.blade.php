@@ -6,7 +6,7 @@
     <p class="muted" id="module-description">فهرست و مدیریت محتوا</p>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
     <div class="toolbar">
-        <input id="search" type="search" placeholder="جست‌وجو..." style="max-width:280px">
+        <input id="search" type="search" placeholder="جست‌وجو در صفحه فعلی..." style="max-width:280px">
         <select id="status-filter" style="max-width:180px"><option value="">همه وضعیت‌ها</option><option value="draft">پیش‌نویس</option><option value="published">منتشرشده</option></select>
         <button id="refresh" class="secondary" type="button">بروزرسانی</button>
         <button id="create" type="button">ایجاد مورد جدید</button>
