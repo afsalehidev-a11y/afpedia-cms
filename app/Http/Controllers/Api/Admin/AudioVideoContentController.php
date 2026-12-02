@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Application\Categories\CategoryService;
 use App\Application\Content\ContentPublicationService;
 use App\Models\Application;
 use App\Models\Category;
@@ -66,10 +67,10 @@ final class AudioVideoContentController extends Controller
         ]);
     }
 
-    public function store(Request $request, ContentPublicationService $publication): JsonResponse
+    public function store(Request $request, ContentPublicationService $publication, CategoryService $categoryService): JsonResponse
     {
         $data = $this->validated($request, true);
-        $content = DB::transaction(function () use ($data, $request, $publication): Content {
+        $content = DB::transaction(function () use ($data, $request, $publication, $categoryService): Content {
             $content = Content::query()->create([
                 'type' => $data['type'],
                 'author_id' => $request->user()->getKey(),
@@ -83,7 +84,7 @@ final class AudioVideoContentController extends Controller
                 'body' => $data['body'] ?? null,
                 'status' => 'draft',
             ]);
-            $this->syncRelations($content, $data);
+            $this->syncRelations($content, $data, $categoryService);
             if (($data['status'] ?? 'draft') === 'published') {
                 $publication->publish($translation, $request->user());
             }
@@ -100,13 +101,13 @@ final class AudioVideoContentController extends Controller
         return response()->json(['data' => $this->contentData($content)]);
     }
 
-    public function update(Request $request, int $id, ContentPublicationService $publication): JsonResponse
+    public function update(Request $request, int $id, ContentPublicationService $publication, CategoryService $categoryService): JsonResponse
     {
         $content = Content::query()->whereIn('type', ['audio', 'video'])
             ->with('translations')->findOrFail($id);
         $data = $this->validated($request, false, $content);
 
-        $content = DB::transaction(function () use ($content, $data, $request, $publication): Content {
+        $content = DB::transaction(function () use ($content, $data, $request, $publication, $categoryService): Content {
             $content->fill(collect($data)->only(['sort_order'])->all())->save();
             $translation = $content->translations()->where('locale', $data['locale'])->first();
             if (! $translation) {
@@ -125,7 +126,7 @@ final class AudioVideoContentController extends Controller
                     ->all())->save();
             }
 
-            $this->syncRelations($content, $data);
+            $this->syncRelations($content, $data, $categoryService);
             if (($data['status'] ?? null) === 'published') {
                 $publication->publish($translation->fresh(), $request->user());
             } elseif (($data['status'] ?? null) === 'draft') {
@@ -190,7 +191,7 @@ final class AudioVideoContentController extends Controller
         ]);
     }
 
-    private function syncRelations(Content $content, array $data): void
+    private function syncRelations(Content $content, array $data, CategoryService $categoryService): void
     {
         if (isset($data['media_id'])) {
             $media = Media::query()->findOrFail($data['media_id']);
@@ -204,10 +205,7 @@ final class AudioVideoContentController extends Controller
         }
 
         if (array_key_exists('category_ids', $data)) {
-            $ids = $data['category_ids'];
-            $activeCount = Category::query()->whereIn('id', $ids)->where('is_active', true)->count();
-            abort_unless($activeCount === count($ids), 422, 'Selected categories must be active.');
-            $content->categories()->sync($ids);
+            $categoryService->syncContentCategories($content, $data['category_ids']);
         }
         if (array_key_exists('application_ids', $data)) {
             $ids = $data['application_ids'];
