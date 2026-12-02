@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Application;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\Media;
 use App\Models\Role;
@@ -81,14 +82,23 @@ final class PublicContentApiTest extends TestCase
             'disk' => 'public', 'path' => 'audio/public.mp3', 'original_name' => 'public.mp3',
             'mime_type' => 'audio/mpeg', 'size' => 2048, 'uploaded_by' => $author->getKey(),
         ]);
-        $this->content($author, 'audio', 'published-track', 'published', 'fa')
-            ->media()->attach($media->getKey(), ['role' => 'audio_asset', 'position' => 0]);
+        $publishedAudio = $this->content($author, 'audio', 'published-track', 'published', 'fa');
+        $publishedAudio->media()->attach($media->getKey(), ['role' => 'audio_asset', 'position' => 0]);
+
+        $activeCategory = Category::query()->create(['scope' => 'audio', 'is_active' => true]);
+        $activeCategory->translations()->create(['locale' => 'fa', 'name' => 'صوت فعال', 'slug' => 'active-audio']);
+        $inactiveCategory = Category::query()->create(['scope' => 'audio', 'is_active' => false]);
+        $inactiveCategory->translations()->create(['locale' => 'fa', 'name' => 'صوت غیرفعال', 'slug' => 'inactive-audio']);
+        $publishedAudio->categories()->attach([$activeCategory->getKey(), $inactiveCategory->getKey()]);
+
         $this->content($author, 'video', 'draft-video', 'draft', 'fa');
 
         $this->getJson('/api/v1/public/audio-video?locale=fa&type=audio')
             ->assertOk()->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.slug', 'published-track')
-            ->assertJsonPath('data.0.media.id', $media->getKey());
+            ->assertJsonPath('data.0.media.id', $media->getKey())
+            ->assertJsonCount(1, 'data.0.categories')
+            ->assertJsonPath('data.0.categories.0.slug', 'active-audio');
 
         $this->getJson('/api/v1/public/audio-video/draft-video?locale=fa')->assertNotFound();
         $this->getJson('/api/v1/public/audio-video/published-track?locale=fa')
