@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Media;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -99,6 +100,43 @@ final class PageManagementApiTest extends TestCase
 
         $inactiveAuthor = $this->userWithRole(UserRole::Author, false);
         $this->actingAs($inactiveAuthor)->getJson('/api/v1/admin/pages')->assertForbidden();
+    }
+
+    public function test_featured_image_must_reference_image_media_on_create_and_update(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $audio = Media::query()->create([
+            'disk' => 'public',
+            'path' => 'media/test-track.mp3',
+            'original_name' => 'test-track.mp3',
+            'mime_type' => 'audio/mpeg',
+            'size' => 1024,
+            'uploaded_by' => $author->getKey(),
+        ]);
+
+        $this->actingAs($author)->postJson('/api/v1/admin/pages', [
+            'locale' => 'fa',
+            'title' => 'صفحه با تصویر نامعتبر',
+            'slug' => 'page-invalid-featured-image',
+            'featured_image_id' => $audio->getKey(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('featured_image_id');
+
+        $page = $this->actingAs($author)->postJson('/api/v1/admin/pages', [
+            'locale' => 'fa',
+            'title' => 'صفحه معتبر',
+            'slug' => 'page-valid-featured-image',
+        ])->assertCreated();
+
+        $this->patchJson('/api/v1/admin/pages/'.$page->json('data.id'), [
+            'locale' => 'fa',
+            'featured_image_id' => $audio->getKey(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('featured_image_id');
+
+        $this->assertDatabaseMissing('content_media', [
+            'content_id' => $page->json('data.id'),
+            'media_id' => $audio->getKey(),
+            'role' => 'featured_image',
+        ]);
     }
 
     public function test_page_slug_must_be_unique_per_locale(): void
