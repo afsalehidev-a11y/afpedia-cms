@@ -53,6 +53,18 @@ final class AdminDashboardTest extends TestCase
         }
     }
 
+    public function test_user_deactivated_during_a_web_session_is_logged_out_and_redirected(): void
+    {
+        $inactiveAuthor = $this->userWithRole(UserRole::Author, false);
+
+        $this->actingAs($inactiveAuthor)
+            ->get('/admin')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_authenticated_user_without_content_editor_role_is_forbidden(): void
     {
         $user = User::query()->create([
@@ -60,7 +72,7 @@ final class AdminDashboardTest extends TestCase
             'email' => 'no-role-'.Str::uuid().'@example.org',
             'password' => 'ValidPassword123',
             'role' => UserRole::Author,
-            'is_active' => true,
+            'is_active' => $active,
         ]);
 
         $this->actingAs($user)->get('/admin')->assertForbidden();
@@ -73,7 +85,7 @@ final class AdminDashboardTest extends TestCase
             ->assertNotFound();
     }
 
-    private function userWithRole(UserRole $role): User
+    private function userWithRole(UserRole $role, bool $active = true): User
     {
         $user = User::query()->create([
             'name' => $role->value,
