@@ -117,6 +117,26 @@ final class CategoryManagementApiTest extends TestCase
         ]);
     }
 
+    public function test_category_scope_cannot_change_when_existing_content_would_become_incompatible(): void
+    {
+        $user = $this->user();
+        $category = Category::query()->create(['scope' => 'video', 'is_active' => true]);
+        $video = Content::query()->create(['type' => 'video', 'author_id' => $user->getKey()]);
+        $audio = Content::query()->create(['type' => 'audio', 'author_id' => $user->getKey()]);
+        $category->contents()->attach($video->getKey());
+
+        $this->actingAs($user)->patchJson('/api/v1/admin/categories/'.$category->getKey(), [
+            'locale' => 'fa',
+            'scope' => 'audio',
+        ])->assertUnprocessable()->assertJsonValidationErrors('scope');
+
+        $this->assertSame('video', $category->fresh()->scope);
+        $this->assertDatabaseHas('content_categories', [
+            'category_id' => $category->getKey(),
+            'content_id' => $video->getKey(),
+        ]);
+    }
+
     public function test_category_cannot_be_deleted_while_assigned_or_containing_children(): void
     {
         $user = $this->user();
