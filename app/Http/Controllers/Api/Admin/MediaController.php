@@ -106,20 +106,32 @@ final class MediaController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $media = Media::query()->findOrFail($id);
+        $result = DB::transaction(function () use ($id): string {
+            $media = Media::query()->lockForUpdate()->findOrFail($id);
 
-        if ($media->contents()->exists()) {
+            if ($media->contents()->exists()) {
+                return 'attached';
+            }
+
+            $disk = Storage::disk($media->disk);
+            if (! $disk->delete($media->path) && $disk->exists($media->path)) {
+                return 'storage_failed';
+            }
+
+            $media->delete();
+
+            return 'deleted';
+        });
+
+        if ($result === 'attached') {
             return response()->json([
                 'message' => 'This media item is attached to content and cannot be deleted.',
             ], 409);
         }
 
-        $deletedFromStorage = Storage::disk($media->disk)->delete($media->path);
-        if (! $deletedFromStorage && Storage::disk($media->disk)->exists($media->path)) {
+        if ($result === 'storage_failed') {
             return response()->json(['message' => 'The media file could not be deleted.'], 500);
         }
-
-        $media->delete();
 
         return response()->json([], 204);
     }
