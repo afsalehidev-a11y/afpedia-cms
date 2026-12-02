@@ -72,7 +72,7 @@ final class AdminDashboardTest extends TestCase
             'email' => 'no-role-'.Str::uuid().'@example.org',
             'password' => 'ValidPassword123',
             'role' => UserRole::Author,
-            'is_active' => $active,
+            'is_active' => true,
         ]);
 
         $this->actingAs($user)->get('/admin')->assertForbidden();
@@ -92,7 +92,7 @@ final class AdminDashboardTest extends TestCase
             'email' => Str::lower($role->value).'-'.Str::uuid().'@example.org',
             'password' => 'ValidPassword123',
             'role' => $role,
-            'is_active' => true,
+            'is_active' => $active,
         ]);
         $assignedRole = Role::query()->where('normalized_name', mb_strtoupper($role->value))->firstOrFail();
         $user->roles()->attach($assignedRole);
