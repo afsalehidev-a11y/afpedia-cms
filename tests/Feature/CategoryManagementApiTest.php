@@ -62,6 +62,83 @@ final class CategoryManagementApiTest extends TestCase
         ]);
     }
 
+    public function test_category_api_rejects_parent_categories_with_a_different_scope(): void
+    {
+        $user = $this->user();
+        $parent = Category::query()->create(['scope' => 'audio', 'is_active' => true]);
+
+        $this->actingAs($user)->postJson('/api/v1/admin/categories', [
+            'locale' => 'fa',
+            'name' => 'ویدئو',
+            'slug' => 'video-category',
+            'scope' => 'video',
+            'parent_id' => $parent->getKey(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('parent_id');
+
+        $child = Category::query()->create([
+            'parent_id' => $parent->getKey(),
+            'scope' => 'audio',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->patchJson('/api/v1/admin/categories/'.$child->getKey(), [
+            'locale' => 'fa',
+            'scope' => 'video',
+        ])->assertUnprocessable()->assertJsonValidationErrors('parent_id');
+
+        $this->assertSame('audio', $child->fresh()->scope);
+    }
+
+    public function test_category_assignment_api_rejects_inactive_and_incompatible_categories_atomically(): void
+    {
+        $user = $this->user();
+        $audio = Content::query()->create(['type' => 'audio', 'author_id' => $user->getKey()]);
+        $video = Content::query()->create(['type' => 'video', 'author_id' => $user->getKey()]);
+        $category = Category::query()->create(['scope' => 'video', 'is_active' => true]);
+
+        $this->actingAs($user)->putJson('/api/v1/admin/categories/'.$category->getKey().'/contents', [
+            'content_ids' => [$video->getKey(), $audio->getKey()],
+        ])->assertUnprocessable()->assertJsonValidationErrors('content_ids');
+
+        $this->assertDatabaseMissing('content_categories', [
+            'category_id' => $category->getKey(),
+            'content_id' => $video->getKey(),
+        ]);
+
+        $category->forceFill(['is_active' => false])->save();
+
+        $this->actingAs($user)->putJson('/api/v1/admin/categories/'.$category->getKey().'/contents', [
+            'content_ids' => [$video->getKey()],
+        ])->assertUnprocessable()->assertJsonValidationErrors('content_ids');
+
+        $this->assertDatabaseMissing('content_categories', [
+            'category_id' => $category->getKey(),
+            'content_id' => $video->getKey(),
+        ]);
+    }
+
+    public function test_category_cannot_be_deleted_while_assigned_or_containing_children(): void
+    {
+        $user = $this->user();
+        $category = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $content = Content::query()->create(['type' => 'page', 'author_id' => $user->getKey()]);
+        $content->categories()->attach($category->getKey());
+
+        $this->actingAs($user)->deleteJson('/api/v1/admin/categories/'.$category->getKey())
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('content_categories', [
+            'category_id' => $category->getKey(),
+            'content_id' => $content->getKey(),
+        ]);
+
+        $parent = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $child = Category::query()->create(['parent_id' => $parent->getKey(), 'scope' => 'content', 'is_active' => true]);
+
+        $this->deleteJson('/api/v1/admin/categories/'.$parent->getKey())->assertStatus(409);
+        $this->assertDatabaseHas('categories', ['id' => $child->getKey(), 'parent_id' => $parent->getKey()]);
+    }
+
     public function test_category_can_be_attached_to_content_and_return_its_contents(): void
     {
         $user = $this->user();
