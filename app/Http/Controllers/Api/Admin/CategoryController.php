@@ -70,10 +70,10 @@ final class CategoryController extends Controller
     {
         $category = Category::query()->with('translations')->findOrFail($id);
         $data = $this->validateData($request, false, $category);
-        $category = DB::transaction(function () use ($category, $data): Category {
+        $category = DB::transaction(function () use ($category, $data, $categoryService): Category {
             $category->fill(collect($data)->only(['scope', 'position', 'is_active'])->all())->save();
             if (array_key_exists('parent_id', $data)) {
-                app(CategoryService::class)->changeParent(
+                $categoryService->changeParent(
                     $category,
                     $data['parent_id'] === null ? null : (int) $data['parent_id']
                 );
