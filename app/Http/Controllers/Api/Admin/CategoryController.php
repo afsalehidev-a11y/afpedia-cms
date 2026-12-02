@@ -88,15 +88,23 @@ final class CategoryController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $category = Category::query()->findOrFail($id);
+        $deleted = DB::transaction(function () use ($id): bool {
+            $category = Category::query()->lockForUpdate()->findOrFail($id);
 
-        if ($category->contents()->exists() || $category->children()->exists()) {
+            if ($category->contents()->exists() || $category->children()->exists()) {
+                return false;
+            }
+
+            $category->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Categories assigned to content or containing child categories cannot be deleted.',
             ], 409);
         }
-
-        $category->delete();
 
         return response()->json([], 204);
     }
@@ -170,6 +178,13 @@ final class CategoryController extends Controller
             && $category->children()->where('scope', '!=', $targetScope)->exists()) {
             throw ValidationException::withMessages([
                 'scope' => ['A category scope cannot change while it has children with a different scope.'],
+            ]);
+        }
+
+        if ($category && $targetScope !== $category->scope && $targetScope !== 'content'
+            && $category->contents()->where('type', '!=', $targetScope)->exists()) {
+            throw ValidationException::withMessages([
+                'scope' => ['A category scope cannot change while it is assigned to incompatible content types.'],
             ]);
         }
 
