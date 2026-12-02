@@ -91,6 +91,27 @@ final class AudioVideoContentApiTest extends TestCase
         $this->assertDatabaseMissing('contents', ['type' => 'audio']);
     }
 
+    public function test_audio_video_content_rejects_categories_with_incompatible_scope(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $audio = $this->media($author, 'audio/mpeg', 'scoped-track.mp3');
+        $videoCategory = Category::query()->create(['scope' => 'video', 'is_active' => true]);
+
+        $this->actingAs($author)->postJson('/api/v1/admin/audio-video-content', [
+            'type' => 'audio',
+            'locale' => 'fa',
+            'title' => 'صوت با دسته نامعتبر',
+            'slug' => 'audio-with-video-category',
+            'media_id' => $audio->getKey(),
+            'category_ids' => [$videoCategory->getKey()],
+        ])->assertUnprocessable()->assertJsonValidationErrors('category_ids');
+
+        $this->assertDatabaseMissing('contents', [
+            'type' => 'audio',
+            'author_id' => $author->getKey(),
+        ]);
+    }
+
     public function test_content_type_cannot_be_changed_after_creation(): void
     {
         $author = $this->userWithRole(UserRole::Author);
