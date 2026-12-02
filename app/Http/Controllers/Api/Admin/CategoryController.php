@@ -143,7 +143,7 @@ final class CategoryController extends Controller
 
             while ($parentId !== null && ! in_array($parentId, $visited, true)) {
                 if ($parentId === (int) $category->getKey()) {
-                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                    throw \Illuminate\Validation\ValidationException::withMessages([
                         'parent_id' => ['A category cannot be moved beneath one of its descendants.'],
                     ]);
                 }
