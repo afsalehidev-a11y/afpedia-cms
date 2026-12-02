@@ -126,7 +126,7 @@ final class CategoryController extends Controller
         $translation = $category?->translations?->firstWhere('locale', $locale);
         $slug = Rule::unique('category_translations')->where('locale', $locale);
         if ($translation) $slug->ignore($translation->getKey());
-        return $request->validate([
+        $data = $request->validate([
             'locale' => ['required', 'string', 'max:12'],
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:160'],
             'slug' => [$creating ? 'required' : 'sometimes', 'string', 'max:180', $slug],
@@ -136,6 +136,25 @@ final class CategoryController extends Controller
             'position' => ['sometimes', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
+
+        if ($category && array_key_exists('parent_id', $data) && $data['parent_id'] !== null) {
+            $parentId = (int) $data['parent_id'];
+            $visited = [];
+
+            while ($parentId !== null && ! in_array($parentId, $visited, true)) {
+                if ($parentId === (int) $category->getKey()) {
+                    throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                        'parent_id' => ['A category cannot be moved beneath one of its descendants.'],
+                    ]);
+                }
+
+                $visited[] = $parentId;
+                $nextParentId = Category::query()->whereKey($parentId)->value('parent_id');
+                $parentId = $nextParentId === null ? null : (int) $nextParentId;
+            }
+        }
+
+        return $data;
     }
 
     private function data(Category $category): array
