@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Application\Categories\CategoryService;
 use App\Models\Category;
 use App\Models\Content;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class CategoryController extends Controller
 {
@@ -37,15 +39,6 @@ final class CategoryController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validateData($request, true);
-        if (isset($data['parent_id'])) {
-            $parent = Category::query()->findOrFail($data['parent_id']);
-            $scope = $data['scope'] ?? 'content';
-            if ($parent->scope !== $scope) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
-                    'parent_id' => ['Parent and child categories must have the same scope.'],
-                ]);
-            }
-        }
         $category = DB::transaction(function () use ($data): Category {
             $category = Category::query()->create([
                 'parent_id' => $data['parent_id'] ?? null, 'scope' => $data['scope'] ?? 'content',
@@ -167,7 +160,7 @@ final class CategoryController extends Controller
         if ($parentId !== null) {
             $parent = Category::query()->findOrFail($parentId);
             if ($parent->scope !== $targetScope) {
-                throw \\Illuminate\\Validation\\ValidationException::withMessages([
+                throw ValidationException::withMessages([
                     'parent_id' => ['Parent and child categories must have the same scope.'],
                 ]);
             }
@@ -175,7 +168,7 @@ final class CategoryController extends Controller
 
         if ($category && $targetScope !== $category->scope
             && $category->children()->where('scope', '!=', $targetScope)->exists()) {
-            throw \\Illuminate\\Validation\\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'scope' => ['A category scope cannot change while it has children with a different scope.'],
             ]);
         }
