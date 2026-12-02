@@ -92,6 +92,9 @@ const csrf = document.querySelector('meta[name="csrf-token"]').content;
 let items = [];
 let editing = null;
 let optionCache = {};
+let currentPage = 1;
+let lastPage = 1;
+let totalItems = 0;
 
 $('module-title').textContent = cfg.title;
 $('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
@@ -165,11 +168,14 @@ async function request(url, options = {}) {
 async function load() {
     $('table-body').innerHTML = '<tr><td>در حال بارگذاری...</td></tr>';
     try {
-        const params = new URLSearchParams({ per_page: '100' });
+        const params = new URLSearchParams({ per_page: '20', page: String(currentPage) });
         if (['pages', 'applications', 'audio-video'].includes(moduleName) && $('status-filter').value) params.set('status', $('status-filter').value);
         if (moduleName !== 'media') params.set('locale', 'fa');
         const result = await request(cfg.endpoint + '?' + params);
         items = result.data || [];
+        currentPage = Number(result.meta?.current_page || currentPage);
+        lastPage = Number(result.meta?.last_page || 1);
+        totalItems = Number(result.meta?.total || items.length);
         render();
     } catch (error) {
         notify(error.message, false);
@@ -191,6 +197,14 @@ function render() {
             + '<td><button class="secondary edit" data-id="' + item.id + '">ویرایش</button> '
             + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
         : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
+    const pagination = $('pagination');
+    if (pagination) {
+        pagination.innerHTML = '<span>صفحه ' + currentPage + ' از ' + lastPage + ' — ' + totalItems + ' مورد</span>'
+            + '<div><button type="button" class="secondary" id="previous-page" ' + (currentPage <= 1 ? 'disabled' : '') + '>قبلی</button> '
+            + '<button type="button" class="secondary" id="next-page" ' + (currentPage >= lastPage ? 'disabled' : '') + '>بعدی</button></div>';
+        $('previous-page').addEventListener('click', () => { if (currentPage > 1) { currentPage--; load(); } });
+        $('next-page').addEventListener('click', () => { if (currentPage < lastPage) { currentPage++; load(); } });
+    }
 }
 
 async function loadOptions() {

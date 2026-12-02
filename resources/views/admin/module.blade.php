@@ -21,6 +21,7 @@
     <div class="table-wrap">
         <table><thead id="table-head"></thead><tbody id="table-body"><tr><td>در حال بارگذاری...</td></tr></tbody></table>
     </div>
+    <div id="pagination" class="toolbar" aria-label="صفحه‌بندی" style="justify-content:space-between"></div>
 @endsection
 @push('scripts')
 <script>
