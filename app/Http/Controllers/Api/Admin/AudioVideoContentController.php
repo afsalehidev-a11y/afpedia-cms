@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Application\Categories\CategoryService;
 use App\Application\Content\ContentPublicationService;
 use App\Models\Application;
-use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
 use App\Models\Media;
