@@ -245,7 +245,14 @@ function relationOptions(field, currentValue) {
             return true;
         });
     } else if (relation === 'categories') {
-        records = (optionCache.categories || []).filter(record => key !== 'parent_id' || !editing || String(record.id) !== String(editing.id));
+        const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
+        const selectedScope = $('fields').querySelector('[name="scope"]')?.value || editing?.scope || 'content';
+        records = (optionCache.categories || []).filter(record => {
+            if (key === 'parent_id') {
+                return record.scope === selectedScope && (!editing || String(record.id) !== String(editing.id));
+            }
+            return record.scope === 'content' || record.scope === selectedType;
+        });
     } else if (relation === 'applications') {
         records = optionCache.applications || [];
     }
@@ -301,6 +308,13 @@ async function openForm(item = null) {
             if (mediaField && mediaSelect) {
                 const selected = mediaSelect.value;
                 mediaSelect.innerHTML = relationOptions(mediaField, selected);
+            }
+
+            const categoryField = cfg.fields.find(field => field[0] === 'category_ids');
+            const categorySelect = $('fields').querySelector('[name="category_ids"]');
+            if (categoryField && categorySelect) {
+                const selected = Array.from(categorySelect.selectedOptions).map(option => option.value);
+                categorySelect.innerHTML = relationOptions(categoryField, selected);
             }
         });
     } catch (error) {
