@@ -59,7 +59,7 @@ final class PageController extends Controller
             'body' => ['nullable', 'string'],
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string'],
-            'featured_image_id' => ['nullable', 'integer', 'exists:media,id'],
+            'featured_image_id' => ['nullable', 'integer', Rule::exists('media', 'id')->where(fn ($query) => $query->where('mime_type', 'like', 'image/%'))],
             'status' => ['sometimes', Rule::in(['draft', 'published'])],
         ]);
 
@@ -120,7 +120,7 @@ final class PageController extends Controller
             'body' => ['sometimes', 'nullable', 'string'],
             'seo_title' => ['sometimes', 'nullable', 'string', 'max:255'],
             'seo_description' => ['sometimes', 'nullable', 'string'],
-            'featured_image_id' => ['sometimes', 'nullable', 'integer', 'exists:media,id'],
+            'featured_image_id' => ['sometimes', 'nullable', 'integer', Rule::exists('media', 'id')->where(fn ($query) => $query->where('mime_type', 'like', 'image/%'))],
             'status' => ['sometimes', Rule::in(['draft', 'published'])],
         ]);
 
