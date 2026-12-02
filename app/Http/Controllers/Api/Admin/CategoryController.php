@@ -57,7 +57,7 @@ final class CategoryController extends Controller
         return response()->json(['data' => $this->data($category)]);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, int $id, CategoryService $categoryService): JsonResponse
     {
         $category = Category::query()->with('translations')->findOrFail($id);
         $data = $this->validateData($request, false, $category);
@@ -80,18 +80,32 @@ final class CategoryController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        Category::query()->findOrFail($id)->delete();
+        $category = Category::query()->findOrFail($id);
+
+        if ($category->contents()->exists() || $category->children()->exists()) {
+            return response()->json([
+                'message' => 'Categories assigned to content or containing child categories cannot be deleted.',
+            ], 409);
+        }
+
+        $category->delete();
+
         return response()->json([], 204);
     }
 
-    public function syncContents(Request $request, int $id): JsonResponse
+    public function syncContents(Request $request, int $id, CategoryService $categoryService): JsonResponse
     {
         $category = Category::query()->findOrFail($id);
         $data = $request->validate([
             'content_ids' => ['required', 'array'],
             'content_ids.*' => ['required', 'integer', 'distinct', 'exists:contents,id'],
         ]);
-        $category->contents()->sync($data['content_ids']);
+        foreach ($data['content_ids'] as $contentId) {
+            $content = Content::query()->findOrFail($contentId);
+            $categoryService->syncContentCategories($content, [$category->getKey()]);
+        }
+        $assignedContentIds = $category->contents()->pluck('contents.id')->all();
+        $category->contents()->detach(array_diff($assignedContentIds, $data['content_ids']));
         return response()->json(['message' => 'Category content relations updated.']);
     }
 
