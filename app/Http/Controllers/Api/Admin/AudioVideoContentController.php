@@ -193,7 +193,7 @@ final class AudioVideoContentController extends Controller
     private function syncRelations(Content $content, array $data, CategoryService $categoryService): void
     {
         if (isset($data['media_id'])) {
-            $media = Media::query()->findOrFail($data['media_id']);
+            $media = Media::query()->lockForUpdate()->findOrFail($data['media_id']);
             $expectedPrefix = $content->type === 'audio' ? 'audio/' : 'video/';
             abort_unless(str_starts_with((string) $media->mime_type, $expectedPrefix), 422, 'Selected media type does not match the content type.');
             $content->media()->newPivotStatement()->where('content_id', $content->getKey())->whereIn('role', ['audio_asset', 'video_asset'])->delete();
