@@ -40,6 +40,28 @@ final class CategoryManagementApiTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $id]);
     }
 
+    public function test_category_cannot_be_moved_under_one_of_its_descendants(): void
+    {
+        $user = $this->user();
+        $parent = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $child = Category::query()->create([
+            'parent_id' => $parent->getKey(), 'scope' => 'content', 'is_active' => true,
+        ]);
+        $grandchild = Category::query()->create([
+            'parent_id' => $child->getKey(), 'scope' => 'content', 'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->patchJson('/api/v1/admin/categories/'.$parent->getKey(), [
+            'locale' => 'fa',
+            'parent_id' => $grandchild->getKey(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('parent_id');
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $parent->getKey(),
+            'parent_id' => null,
+        ]);
+    }
+
     public function test_category_can_be_attached_to_content_and_return_its_contents(): void
     {
         $user = $this->user();
