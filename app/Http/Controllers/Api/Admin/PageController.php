@@ -177,7 +177,9 @@ final class PageController extends Controller
             ->delete();
 
         if ($mediaId !== null) {
-            $page->media()->attach($mediaId, ['role' => 'featured_image', 'position' => 0]);
+            $media = \App\Models\Media::query()->lockForUpdate()->findOrFail($mediaId);
+            abort_unless(str_starts_with((string) $media->mime_type, 'image/'), 422, 'Featured media must be an image.');
+            $page->media()->attach($media->getKey(), ['role' => 'featured_image', 'position' => 0]);
         }
     }
 
