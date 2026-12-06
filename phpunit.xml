@@ -19,6 +19,6 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_COOKIE" value="__Host-AFPedia.CMS.Auth"/>
-        <env name="SESSION_SECURE_COOKIE" value="true"/>
+        <env name="SESSION_SECURE_COOKIE" value="(true)"/>
     </php>
 </phpunit>
