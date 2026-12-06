@@ -44,3 +44,23 @@ This document describes the first application-catalog slice for the Ya Fatemeh M
 - Locale codes must be normalized and unique per application.
 - Download URLs must be validated and limited to allowed schemes (HTTPS for external stores; HTTPS or an explicitly approved local path for direct downloads).
 - Media upload type, size, and role validation must be enforced by the media service, not by trusting client-provided MIME metadata.
+
+## Application media API contract
+
+Admin endpoints (`POST /api/v1/admin/applications`, `PUT|PATCH /api/v1/admin/applications/{id}`) accept an optional `media` array:
+
+```json
+"media": [
+  {"media_id": 12, "role": "icon"},
+  {"media_id": 13, "role": "screenshot", "position": 0},
+  {"media_id": 14, "role": "prayer_pdf"},
+  {"media_id": 15, "role": "audio"}
+]
+```
+
+- Roles: `icon` (images, at most one), `screenshot` (images), `prayer_pdf` (`application/pdf`), `audio` (`audio/*`).
+- When the `media` key is present, it **replaces** all application-owned roles of that application; an empty array clears them. When the key is absent, attachments are left untouched. Other roles stored on the same content are never modified.
+- The same file cannot be attached twice with the same role. A role/file-type mismatch or a second icon returns a 422 validation error.
+- Detaching never deletes the file from the media library.
+
+Public endpoints (`/api/v1/public/applications` and `/api/v1/public/applications/{slug}`) expose `icon` (object or `null`), `screenshots`, `prayer_pdfs` and `audio` (arrays ordered by `position`). Each item contains `id`, `original_name`, `mime_type`, `size` and `url`. Only published applications are returned.

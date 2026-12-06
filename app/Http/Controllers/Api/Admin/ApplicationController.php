@@ -8,14 +8,22 @@ use App\Application\Content\ContentPublicationService;
 use App\Models\Application;
 use App\Models\Content;
 use App\Models\ContentTranslation;
+use App\Models\Media;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class ApplicationController extends Controller
 {
+    /** Media roles owned by the application profile (other roles on the content are left untouched). */
+    private const MEDIA_ROLES = ['icon', 'screenshot', 'prayer_pdf', 'audio'];
+
+    private const RELATIONS = ['content.translations', 'content.media', 'translations', 'downloads'];
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -26,7 +34,7 @@ final class ApplicationController extends Controller
 
         $query = Application::query()
             ->whereHas('content', fn ($content) => $content->where('type', 'application'))
-            ->with(['content.translations', 'translations', 'downloads'])
+            ->with(self::RELATIONS)
             ->latest();
 
         if (isset($filters['locale'])) {
@@ -74,12 +82,15 @@ final class ApplicationController extends Controller
             $application = $content->application()->create($this->applicationAttributes($data));
             $application->translations()->create($this->translationAttributes($data, $application->getKey()));
             $this->replaceDownloads($application, $data['downloads'] ?? []);
+            if (array_key_exists('media', $data)) {
+                $this->replaceMedia($application, $data['media']);
+            }
 
             if (($data['status'] ?? 'draft') === 'published') {
                 $publication->publish($contentTranslation, $request->user());
             }
 
-            return $application->load(['content.translations', 'translations', 'downloads']);
+            return $application->load(self::RELATIONS);
         });
 
         return response()->json(['data' => $this->applicationData($application)], 201);
@@ -89,7 +100,7 @@ final class ApplicationController extends Controller
     {
         $application = Application::query()
             ->whereHas('content', fn ($content) => $content->where('type', 'application'))
-            ->with(['content.translations', 'translations', 'downloads'])
+            ->with(self::RELATIONS)
             ->findOrFail($id);
 
         return response()->json(['data' => $this->applicationData($application)]);
@@ -99,7 +110,7 @@ final class ApplicationController extends Controller
     {
         $application = Application::query()
             ->whereHas('content', fn ($content) => $content->where('type', 'application'))
-            ->with(['content.translations', 'translations', 'downloads'])
+            ->with(self::RELATIONS)
             ->findOrFail($id);
 
         $data = $this->validatedData($request, false, $application);
@@ -142,13 +153,17 @@ final class ApplicationController extends Controller
                 $this->replaceDownloads($application, $data['downloads']);
             }
 
+            if (array_key_exists('media', $data)) {
+                $this->replaceMedia($application, $data['media']);
+            }
+
             if (($data['status'] ?? null) === 'published') {
                 $publication->publish($contentTranslation->fresh(), $request->user());
             } elseif (($data['status'] ?? null) === 'draft') {
                 $publication->unpublish($contentTranslation->fresh(), $request->user());
             }
 
-            return $application->fresh()->load(['content.translations', 'translations', 'downloads']);
+            return $application->fresh()->load(self::RELATIONS);
         });
 
         return response()->json(['data' => $this->applicationData($application)]);
@@ -203,9 +218,19 @@ final class ApplicationController extends Controller
             'downloads.*.url' => ['required_with:downloads', 'url', 'max:2048'],
             'downloads.*.position' => ['sometimes', 'integer', 'min:0'],
             'downloads.*.is_active' => ['sometimes', 'boolean'],
+            'media' => ['sometimes', 'array', 'max:60'],
+            'media.*.media_id' => ['required', 'integer', 'exists:media,id'],
+            'media.*.role' => ['required', Rule::in(self::MEDIA_ROLES)],
+            'media.*.position' => ['sometimes', 'integer', 'min:0'],
         ];
 
-        return $request->validate($rules);
+        $data = $request->validate($rules);
+
+        if (array_key_exists('media', $data)) {
+            $this->assertMediaMatchesRoles($data['media']);
+        }
+
+        return $data;
     }
 
     private function applicationAttributes(array $data): array
@@ -241,6 +266,66 @@ final class ApplicationController extends Controller
                 'position' => $download['position'] ?? 0,
                 'is_active' => $download['is_active'] ?? true,
             ]);
+        }
+    }
+
+    private function replaceMedia(Application $application, array $items): void
+    {
+        DB::table('content_media')
+            ->where('content_id', $application->content_id)
+            ->whereIn('role', self::MEDIA_ROLES)
+            ->delete();
+
+        foreach (array_values($items) as $index => $item) {
+            DB::table('content_media')->insert([
+                'content_id' => $application->content_id,
+                'media_id' => $item['media_id'],
+                'role' => $item['role'],
+                'position' => $item['position'] ?? $index,
+            ]);
+        }
+    }
+
+    /**
+     * The media type must match its role, an application has at most one icon,
+     * and the same file cannot be attached twice with the same role.
+     */
+    private function assertMediaMatchesRoles(array $items): void
+    {
+        $files = Media::query()->whereIn('id', collect($items)->pluck('media_id'))->get()->keyBy('id');
+        $errors = [];
+        $seen = [];
+        $icons = 0;
+
+        foreach (array_values($items) as $index => $item) {
+            $pair = $item['media_id'].':'.$item['role'];
+            if (isset($seen[$pair])) {
+                $errors["media.$index.media_id"] = ['This file is already attached with the same role.'];
+            }
+            $seen[$pair] = true;
+
+            if ($item['role'] === 'icon') {
+                $icons++;
+            }
+
+            $mime = (string) ($files[$item['media_id']]->mime_type ?? '');
+            $matches = match ($item['role']) {
+                'icon', 'screenshot' => str_starts_with($mime, 'image/'),
+                'prayer_pdf' => $mime === 'application/pdf',
+                'audio' => str_starts_with($mime, 'audio/'),
+                default => false,
+            };
+            if (! $matches) {
+                $errors["media.$index.role"] = ["A {$mime} file cannot be used as {$item['role']}."];
+            }
+        }
+
+        if ($icons > 1) {
+            $errors['media'] = ['An application can have only one icon.'];
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
     }
 
@@ -287,6 +372,16 @@ final class ApplicationController extends Controller
                 'position' => $download->position,
                 'is_active' => $download->is_active,
             ])->values(),
+            'media' => $application->content?->media
+                ?->filter(fn (Media $media) => in_array($media->pivot->role, self::MEDIA_ROLES, true))
+                ->map(fn (Media $media) => [
+                    'id' => $media->getKey(),
+                    'role' => $media->pivot->role,
+                    'position' => (int) $media->pivot->position,
+                    'original_name' => $media->original_name,
+                    'mime_type' => $media->mime_type,
+                    'url' => Storage::disk($media->disk)->url($media->path),
+                ])->values() ?? [],
             'created_at' => $application->created_at?->toISOString(),
             'updated_at' => $application->updated_at?->toISOString(),
         ];

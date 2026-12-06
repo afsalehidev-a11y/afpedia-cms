@@ -40,6 +40,7 @@ final class PublicContentController extends Controller
             ->whereHas('content', fn ($q) => $q->where('type', 'application')->whereHas('translations', fn ($t) => $t->where('locale', $filters['locale'])->where('status', 'published')))
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
+                'content.media',
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->latest('updated_at');
@@ -53,6 +54,7 @@ final class PublicContentController extends Controller
         $application = Application::query()->where('content_id', $translation->content_id)
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
+                'content.media',
                 'translations' => fn ($q) => $q->where('locale', $locale),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
@@ -157,11 +159,7 @@ final class PublicContentController extends Controller
             'excerpt' => $translation?->excerpt, 'body' => $translation?->body,
             'published_at' => $translation?->published_at?->toISOString(),
             'seo_title' => $translation?->seo_title, 'seo_description' => $translation?->seo_description,
-            'media' => $asset ? [
-                'id' => $asset->getKey(), 'original_name' => $asset->original_name,
-                'mime_type' => $asset->mime_type, 'size' => $asset->size,
-                'url' => Storage::disk($asset->disk)->url($asset->path),
-            ] : null,
+            'media' => $asset ? $this->mediaData($asset) : null,
         ];
         if ($includeRelations) {
             $data['categories'] = $content->categories->map(fn ($category) => [
@@ -173,10 +171,23 @@ final class PublicContentController extends Controller
         return $data;
     }
 
+    private function mediaData(Media $media): array
+    {
+        return [
+            'id' => $media->getKey(), 'original_name' => $media->original_name,
+            'mime_type' => $media->mime_type, 'size' => $media->size,
+            'url' => Storage::disk($media->disk)->url($media->path),
+        ];
+    }
+
     private function applicationData(Application $application): array
     {
         $translation = $application->content->translations->first();
         $details = $application->translations->first();
+        $byRole = fn (string $role) => $application->content->media
+            ->filter(fn (Media $media) => $media->pivot->role === $role)
+            ->map(fn (Media $media) => $this->mediaData($media))
+            ->values();
         return [
             'id' => $application->getKey(), 'title' => $translation?->title, 'slug' => $translation?->slug,
             'excerpt' => $translation?->excerpt, 'body' => $translation?->body,
@@ -187,6 +198,8 @@ final class PublicContentController extends Controller
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
+            'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),
+            'prayer_pdfs' => $byRole('prayer_pdf'), 'audio' => $byRole('audio'),
             'downloads' => $application->downloads->map(fn ($download) => [
                 'store' => $download->store, 'platform' => $download->platform,
                 'label' => $download->label, 'url' => $download->url, 'position' => $download->position,

@@ -39,6 +39,10 @@ const configs = {
             ['prayer_text', 'متن دعا', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
             ['downloads_json', 'لینک‌های دانلود (JSON)', 'textarea'],
+            ['icon_id', 'آیکون اپلیکیشن', 'relation', 'media:image'],
+            ['screenshot_ids', 'اسکرین‌شات‌ها (چندانتخابی)', 'relation', 'media:image'],
+            ['prayer_pdf_ids', 'فایل PDF متن دعا', 'relation', 'media:pdf'],
+            ['audio_ids', 'فایل‌های صوتی دعا (مداحان)', 'relation', 'media:audio'],
             ['status', 'وضعیت', 'select', 'draft|published']
         ]
     },
@@ -84,6 +88,7 @@ const configs = {
     }
 };
 
+const MULTI_FIELDS = ['category_ids', 'application_ids', 'screenshot_ids', 'prayer_pdf_ids', 'audio_ids'];
 const cfg = configs[moduleName];
 if (!cfg) return;
 
@@ -237,6 +242,8 @@ function relationOptions(field, currentValue) {
     if (relation.startsWith('media:')) {
         records = (optionCache.media || []).filter(media => {
             if (relation === 'media:image') return media.mime_type.startsWith('image/');
+            if (relation === 'media:pdf') return media.mime_type === 'application/pdf';
+            if (relation === 'media:audio') return media.mime_type.startsWith('audio/');
             if (key === 'media_id') {
                 const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
                 const prefix = selectedType === 'audio' ? 'audio/' : 'video/';
@@ -256,7 +263,7 @@ function relationOptions(field, currentValue) {
     } else if (relation === 'applications') {
         records = optionCache.applications || [];
     }
-    const multiple = key === 'category_ids' || key === 'application_ids';
+    const multiple = MULTI_FIELDS.includes(key);
     const values = multiple ? (Array.isArray(currentValue) ? currentValue.map(String) : []) : [String(currentValue ?? '')];
     const options = records.map(record => {
         const label = record.original_name
@@ -276,7 +283,7 @@ function renderField(field, item) {
     const [key, label, type, extra] = field;
     const value = item ? valueFor(item, key) : (extra && !['draft|published', 'audio|video', '1|0'].includes(extra) ? extra : '');
     if (type === 'relation') {
-        return '<label' + (key === 'category_ids' || key === 'application_ids' ? ' class="wide"' : '') + '>'
+        return '<label' + (MULTI_FIELDS.includes(key) ? ' class="wide"' : '') + '>'
             + label + relationOptions(field, value) + '</label>';
     }
     if (type === 'textarea') {
@@ -325,7 +332,7 @@ async function openForm(item = null) {
 function formData() {
     const form = $('item-form');
     const data = {};
-    const multiNames = ['category_ids', 'application_ids'];
+    const multiNames = MULTI_FIELDS;
     const formData = new FormData(form);
     for (const [key, value] of formData.entries()) {
         if (value instanceof File) {
@@ -335,7 +342,7 @@ function formData() {
         if (multiNames.includes(key)) {
             if (!Array.isArray(data[key])) data[key] = [];
             data[key].push(Number(value));
-        } else if (['featured_image_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
+        } else if (['featured_image_id', 'icon_id', 'media_id', 'parent_id', 'position', 'sort_order'].includes(key)) {
             if (value !== '') data[key] = Number(value);
         } else if (key === 'platforms') {
             data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
@@ -377,6 +384,15 @@ $('item-form').addEventListener('submit', async event => {
     try {
         const data = formData();
         if (editing && moduleName === 'audio-video') delete data.type;
+        if (moduleName === 'applications') {
+            data.media = [];
+            if (data.icon_id) data.media.push({ media_id: data.icon_id, role: 'icon' });
+            const add = (ids, role) => (ids || []).forEach((id, index) => data.media.push({ media_id: id, role, position: index }));
+            add(data.screenshot_ids, 'screenshot');
+            add(data.prayer_pdf_ids, 'prayer_pdf');
+            add(data.audio_ids, 'audio');
+            for (const key of ['icon_id', 'screenshot_ids', 'prayer_pdf_ids', 'audio_ids']) delete data[key];
+        }
         let options;
         if (cfg.upload) {
             const body = new FormData();
@@ -416,6 +432,13 @@ $('table-body').addEventListener('click', async event => {
                 merged.media_id = record.media?.id ?? '';
                 merged.category_ids = record.category_ids || [];
                 merged.application_ids = record.application_ids || [];
+            }
+            if (moduleName === 'applications') {
+                const mediaOf = role => (record.media || []).filter(file => file.role === role).map(file => file.id);
+                merged.icon_id = mediaOf('icon')[0] ?? '';
+                merged.screenshot_ids = mediaOf('screenshot');
+                merged.prayer_pdf_ids = mediaOf('prayer_pdf');
+                merged.audio_ids = mediaOf('audio');
             }
             await openForm(merged);
         } catch (error) {
