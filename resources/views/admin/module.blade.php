@@ -27,5 +27,5 @@
 <script>
 window.AFPEDIA_MODULE = @json($module);
 </script>
-<script src="{{ asset('admin/admin.js') }}" defer></script>
+<script src="{{ asset('assets/admin/admin.js') }}" defer></script>
 @endpush
