@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -101,6 +102,27 @@ final class ApplicationManagementApiTest extends TestCase
             ...$payload,
             'title' => 'اپلیکیشن دوم',
         ])->assertUnprocessable()->assertJsonValidationErrors('slug');
+    }
+
+    public function test_application_categories_and_author_are_managed_and_exposed_in_public_api(): void
+    {
+        $author = $this->userWithRole(UserRole::Author);
+        $category = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $category->translations()->create(['locale' => 'fa', 'name' => 'نرم‌افزار مذهبی', 'slug' => 'religious-apps']);
+
+        $created = $this->actingAs($author)->postJson('/api/v1/admin/applications', [
+            'locale' => 'fa',
+            'title' => 'اپلیکیشن دسته‌بندی‌شده',
+            'slug' => 'categorized-app',
+            'status' => 'published',
+            'category_ids' => [$category->getKey()],
+        ])->assertCreated()
+            ->assertJsonPath('data.category_ids.0', $category->getKey());
+
+        $this->getJson('/api/v1/public/applications/categorized-app?locale=fa')
+            ->assertOk()
+            ->assertJsonPath('data.author', $author->name)
+            ->assertJsonPath('data.categories.0.slug', 'religious-apps');
     }
 
     private function userWithRole(UserRole $role, bool $active = true): User
