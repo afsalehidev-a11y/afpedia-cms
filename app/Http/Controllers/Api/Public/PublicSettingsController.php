@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Public;
+namespace App\Http\Controllers\Api\Public;
 
-use App\\Models\\Setting;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Routing\\Controller;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Controller;
 
 final class PublicSettingsController extends Controller
 {
