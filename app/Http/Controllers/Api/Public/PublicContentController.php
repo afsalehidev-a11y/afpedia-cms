@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Application;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
 use App\Models\Media;
