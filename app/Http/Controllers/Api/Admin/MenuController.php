@@ -51,9 +51,20 @@ final class MenuController extends Controller
         $locale = $request->validate(['locale' => ['required', 'string', 'max:12']])['locale'];
         $menu = Menu::query()->where('name', $name)->where('locale', $locale)
             ->with(['items.contentTranslation'])->firstOrFail();
-        $items = $menu->items->filter(function (MenuItem $item): bool {
+        $eligible = $menu->items->filter(function (MenuItem $item): bool {
             return $item->content_translation_id === null
                 || ($item->contentTranslation && $item->contentTranslation->status === 'published');
+        })->keyBy(fn (MenuItem $item) => $item->getKey());
+        $items = $eligible->filter(function (MenuItem $item) use ($eligible): bool {
+            $parentId = $item->parent_id;
+            while ($parentId !== null) {
+                if (! $eligible->has($parentId)) {
+                    return false;
+                }
+                $parentId = $eligible->get($parentId)->parent_id;
+            }
+
+            return true;
         })->values();
 
         return response()->json(['data' => [
