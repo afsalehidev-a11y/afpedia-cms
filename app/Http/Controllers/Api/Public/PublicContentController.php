@@ -42,6 +42,9 @@ final class PublicContentController extends Controller
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
                 'content.media',
+                'content.author',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->latest('updated_at');
@@ -56,6 +59,9 @@ final class PublicContentController extends Controller
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
                 'content.media',
+                'content.author',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
                 'translations' => fn ($q) => $q->where('locale', $locale),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
@@ -231,12 +237,19 @@ final class PublicContentController extends Controller
             ->values();
         return [
             'id' => $application->getKey(), 'title' => $translation?->title, 'slug' => $translation?->slug,
+            'author' => $application->content?->author?->name,
+            'author_id' => $application->content?->author_id,
             'excerpt' => $translation?->excerpt, 'body' => $translation?->body,
             'published_at' => $translation?->published_at?->toISOString(),
             'developer_name' => $application->developer_name, 'version' => $application->version,
             'package_identifier' => $application->package_identifier, 'platforms' => $application->platforms,
             'view_count' => $application->view_count, 'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
+            'categories' => $application->content?->categories?->map(fn ($category) => [
+                'id' => $category->getKey(),
+                'name' => $category->translations->first()?->name,
+                'slug' => $category->translations->first()?->slug,
+            ])->values() ?? [],
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
             'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),
