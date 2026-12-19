@@ -128,6 +128,7 @@ let totalItems = 0;
 
 $('module-title').textContent = cfg.title;
 $('module-description').textContent = 'فهرست، جست‌وجو و مدیریت ' + cfg.title;
+if (cfg.singleton) { $('create').hidden = true; $('create').textContent = 'ویرایش تنظیمات'; }
 
 function notify(message, success) {
     const el = $('notice');
@@ -159,7 +160,7 @@ function valueFor(item, key) {
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
-    if (key === 'items_json') return JSON.stringify((item.items || []).map(row => ({ id: row.id, label: row.label, url: row.url, content_translation_id: row.content_translation_id, position: row.position })), null, 2);
+    if (key === 'items_json') return JSON.stringify((item.items || []).map((row, index, all) => ({ id: row.id, label: row.label, url: row.url, content_translation_id: row.content_translation_id, position: row.position, ...(row.parent_id ? { parent_index: all.findIndex(candidate => candidate.id === row.parent_id) } : {}) })), null, 2);
     if (moduleName === 'settings') {
         if (key === 'social_links_json') return JSON.stringify(item.social_links?.value || [], null, 2);
         return item[key]?.value ?? '';
