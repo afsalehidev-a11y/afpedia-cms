@@ -93,6 +93,46 @@ final class PublicContentController extends Controller
         return response()->json(['data' => $this->contentData($content, true)]);
     }
 
+    public function categories(Request $request): JsonResponse
+    {
+        $filters = $this->filters($request);
+        $query = Category::query()->where('is_active', true)
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale']))
+            ->with(['translations' => fn ($q) => $q->where('locale', $filters['locale'])])
+            ->orderBy('position')->orderBy('id');
+        return $this->paginated($query->paginate($filters['per_page']), fn (Category $category) => [
+            'id' => $category->getKey(),
+            'scope' => $category->scope,
+            'name' => $category->translations->first()?->name,
+            'slug' => $category->translations->first()?->slug,
+            'description' => $category->translations->first()?->description,
+        ]);
+    }
+
+    public function categoryContent(string $slug, Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'type' => ['sometimes', Rule::in(['audio', 'video'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $category = Category::query()->where('is_active', true)
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('slug', $slug))
+            ->firstOrFail();
+
+        $query = $category->contents()
+            ->whereIn('contents.type', isset($filters['type']) ? [$filters['type']] : ['audio', 'video'])
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'))
+            ->with([
+                'translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
+                'media',
+                'categories' => fn ($q) => $q->where('is_active', true),
+                'categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
+            ])->orderBy('contents.sort_order')->orderByDesc('contents.updated_at');
+
+        return $this->paginated($query->paginate($filters['per_page'] ?? 15), fn (Content $content) => $this->contentData($content, true));
+    }
+
     public function applicationContent(string $slug, Request $request): JsonResponse
     {
         $filters = $request->validate([
