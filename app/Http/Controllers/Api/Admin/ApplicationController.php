@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Application\Categories\CategoryService;
 use App\Application\Content\ContentPublicationService;
 use App\Models\Application;
 use App\Models\Content;
@@ -22,7 +23,7 @@ final class ApplicationController extends Controller
     /** Media roles owned by the application profile (other roles on the content are left untouched). */
     private const MEDIA_ROLES = ['icon', 'screenshot', 'prayer_pdf', 'audio'];
 
-    private const RELATIONS = ['content.translations', 'content.media', 'translations', 'downloads'];
+    private const RELATIONS = ['content.translations', 'content.media', 'content.categories.translations', 'content.author', 'translations', 'downloads'];
 
     public function index(Request $request): JsonResponse
     {
@@ -58,11 +59,11 @@ final class ApplicationController extends Controller
         ]);
     }
 
-    public function store(Request $request, ContentPublicationService $publication): JsonResponse
+    public function store(Request $request, ContentPublicationService $publication, CategoryService $categoryService): JsonResponse
     {
         $data = $this->validatedData($request, true);
 
-        $application = DB::transaction(function () use ($data, $request, $publication): Application {
+        $application = DB::transaction(function () use ($data, $request, $publication, $categoryService): Application {
             $content = Content::query()->create([
                 'type' => 'application',
                 'author_id' => $request->user()->getKey(),
@@ -82,6 +83,9 @@ final class ApplicationController extends Controller
             $application = $content->application()->create($this->applicationAttributes($data));
             $application->translations()->create($this->translationAttributes($data, $application->getKey()));
             $this->replaceDownloads($application, $data['downloads'] ?? []);
+            if (array_key_exists('category_ids', $data)) {
+                $categoryService->syncContentCategories($content, $data['category_ids']);
+            }
             if (array_key_exists('media', $data)) {
                 $this->replaceMedia($application, $data['media']);
             }
@@ -106,7 +110,7 @@ final class ApplicationController extends Controller
         return response()->json(['data' => $this->applicationData($application)]);
     }
 
-    public function update(Request $request, int $id, ContentPublicationService $publication): JsonResponse
+    public function update(Request $request, int $id, ContentPublicationService $publication, CategoryService $categoryService): JsonResponse
     {
         $application = Application::query()
             ->whereHas('content', fn ($content) => $content->where('type', 'application'))
@@ -115,7 +119,7 @@ final class ApplicationController extends Controller
 
         $data = $this->validatedData($request, false, $application);
 
-        $application = DB::transaction(function () use ($application, $data, $request, $publication): Application {
+        $application = DB::transaction(function () use ($application, $data, $request, $publication, $categoryService): Application {
             $content = $application->content;
             $contentTranslation = $content->translations()->where('locale', $data['locale'])->first();
 
@@ -155,6 +159,9 @@ final class ApplicationController extends Controller
 
             if (array_key_exists('media', $data)) {
                 $this->replaceMedia($application, $data['media']);
+            }
+            if (array_key_exists('category_ids', $data)) {
+                $categoryService->syncContentCategories($content, $data['category_ids']);
             }
 
             if (($data['status'] ?? null) === 'published') {
@@ -218,6 +225,8 @@ final class ApplicationController extends Controller
             'downloads.*.url' => ['required_with:downloads', 'url', 'max:2048'],
             'downloads.*.position' => ['sometimes', 'integer', 'min:0'],
             'downloads.*.is_active' => ['sometimes', 'boolean'],
+            'category_ids' => ['sometimes', 'array'],
+            'category_ids.*' => ['required', 'integer', 'distinct', 'exists:categories,id'],
             'media' => ['sometimes', 'array', 'max:60'],
             'media.*.media_id' => ['required', 'integer', 'exists:media,id'],
             'media.*.role' => ['required', Rule::in(self::MEDIA_ROLES)],
