@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\Menu;
 use App\Models\Role;
@@ -102,6 +103,24 @@ final class MenuAndSettingsApiTest extends TestCase
         $user = $this->author();
         $this->actingAs($user)->getJson('/api/v1/admin/menus')->assertOk();
         $this->getJson('/api/v1/admin/settings')->assertOk();
+    }
+
+    public function test_public_category_archive_only_returns_published_audio_and_video_content(): void
+    {
+        $user = $this->author();
+        $category = Category::query()->create(['scope' => 'content', 'is_active' => true]);
+        $category->translations()->create(['locale' => 'fa', 'name' => 'مداحی', 'slug' => 'maddahi']);
+        $published = Content::query()->create(['type' => 'audio', 'author_id' => $user->getKey()]);
+        $published->translations()->create(['locale' => 'fa', 'title' => 'صوت منتشرشده', 'slug' => 'published-audio', 'status' => 'published']);
+        $draft = Content::query()->create(['type' => 'audio', 'author_id' => $user->getKey()]);
+        $draft->translations()->create(['locale' => 'fa', 'title' => 'صوت پیش‌نویس', 'slug' => 'draft-audio', 'status' => 'draft']);
+        $category->contents()->attach([$published->getKey(), $draft->getKey()]);
+
+        $this->getJson('/api/v1/public/categories?locale=fa')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.slug', 'maddahi');
+        $this->getJson('/api/v1/public/categories/maddahi/contents?locale=fa')
+            ->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.slug', 'published-audio');
     }
 
     private function author(): User
