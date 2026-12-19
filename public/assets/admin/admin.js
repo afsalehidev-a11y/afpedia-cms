@@ -35,6 +35,7 @@ const configs = {
             ['version', 'نسخه', 'text'],
             ['package_identifier', 'شناسه بسته', 'text'],
             ['platforms', 'سکوها (با کاما جدا کنید)', 'text'],
+            ['category_ids', 'دسته‌بندی‌ها', 'relation', 'categories'],
             ['description', 'توضیحات اپلیکیشن', 'textarea'],
             ['prayer_text', 'متن دعا', 'textarea'],
             ['privacy_policy', 'سیاست حریم خصوصی', 'textarea'],
@@ -276,7 +277,7 @@ function relationOptions(field, currentValue) {
             if (relation === 'media:pdf') return media.mime_type === 'application/pdf';
             if (relation === 'media:audio') return media.mime_type.startsWith('audio/');
             if (key === 'media_id') {
-                const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
+                const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || (moduleName === 'applications' ? 'application' : 'audio');
                 const prefix = selectedType === 'audio' ? 'audio/' : 'video/';
                 return media.mime_type.startsWith(prefix);
             }
@@ -475,6 +476,7 @@ $('table-body').addEventListener('click', async event => {
             if (moduleName === 'applications') {
                 const mediaOf = role => (record.media || []).filter(file => file.role === role).map(file => file.id);
                 merged.icon_id = mediaOf('icon')[0] ?? '';
+                merged.category_ids = record.category_ids || [];
                 merged.screenshot_ids = mediaOf('screenshot');
                 merged.prayer_pdf_ids = mediaOf('prayer_pdf');
                 merged.audio_ids = mediaOf('audio');
