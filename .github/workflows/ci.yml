@@ -1,4 +1,4 @@
-name: PHP CI # Azar MVP completion branch validation (category and author contract)
+name: PHP CI # Azar MVP completion branch validation (category, author, and menu visibility regression coverage)
 on:
   push:
     branches: [main, migration/php-laravel-final, fix/azar-mvp-completion]
