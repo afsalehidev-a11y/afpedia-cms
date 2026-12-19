@@ -284,7 +284,7 @@ function relationOptions(field, currentValue) {
             return true;
         });
     } else if (relation === 'categories') {
-        const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || 'audio';
+        const selectedType = $('fields').querySelector('[name="type"]')?.value || editing?.type || (moduleName === 'applications' ? 'application' : 'audio');
         const selectedScope = $('fields').querySelector('[name="scope"]')?.value || editing?.scope || 'content';
         records = (optionCache.categories || []).filter(record => {
             if (key === 'parent_id') {
