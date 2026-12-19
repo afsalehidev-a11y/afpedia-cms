@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Enums\\UserRole;
-use App\\Models\\Content;
-use App\\Models\\Menu;
-use App\\Models\\Role;
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Str;
-use Tests\\TestCase;
+use App\Enums\UserRole;
+use App\Models\Content;
+use App\Models\Menu;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
 
 final class MenuAndSettingsApiTest extends TestCase
 {
@@ -20,7 +20,7 @@ final class MenuAndSettingsApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\\Database\\Seeders\\CmsRoleSeeder::class);
+        $this->seed(\Database\Seeders\CmsRoleSeeder::class);
     }
 
     public function test_admin_can_create_menu_with_nested_items_and_public_api_hides_draft_page_links(): void
