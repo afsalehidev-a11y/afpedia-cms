@@ -42,6 +42,8 @@ final class MenuAndSettingsApiTest extends TestCase
                 ['label' => 'خانه', 'url' => '/', 'position' => 0],
                 ['label' => 'صفحه عمومی', 'content_translation_id' => $publishedTranslation->getKey(), 'position' => 1],
                 ['label' => 'زیرمنوی صفحه پیش‌نویس', 'content_translation_id' => $draftTranslation->getKey(), 'parent_index' => 1, 'position' => 0],
+                ['label' => 'والد پیش‌نویس', 'content_translation_id' => $draftTranslation->getKey(), 'position' => 2],
+                ['label' => 'فرزند صفحه منتشرشده', 'content_translation_id' => $publishedTranslation->getKey(), 'parent_index' => 3, 'position' => 0],
             ],
         ])->assertCreated()->assertJsonPath('data.name', 'main');
 
@@ -50,7 +52,9 @@ final class MenuAndSettingsApiTest extends TestCase
             ->assertJsonCount(2, 'data.items')
             ->assertJsonFragment(['label' => 'خانه'])
             ->assertJsonFragment(['label' => 'صفحه عمومی'])
-            ->assertJsonMissing(['label' => 'زیرمنوی صفحه پیش‌نویس']);
+            ->assertJsonMissing(['label' => 'زیرمنوی صفحه پیش‌نویس'])
+            ->assertJsonMissing(['label' => 'والد پیش‌نویس'])
+            ->assertJsonMissing(['label' => 'فرزند صفحه منتشرشده']);
     }
 
     public function test_menu_items_cannot_link_to_a_page_in_another_locale_or_to_another_menus_item(): void
