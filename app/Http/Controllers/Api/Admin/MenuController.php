@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\\Http\\Controllers\\Api\\Admin;
+namespace App\Http\Controllers\Api\Admin;
 
-use App\\Models\\ContentTranslation;
-use App\\Models\\Menu;
-use App\\Models\\MenuItem;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Routing\\Controller;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\ContentTranslation;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class MenuController extends Controller
 {
