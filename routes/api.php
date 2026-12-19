@@ -25,6 +25,8 @@ Route::prefix('/v1/public')->group(function (): void {
     Route::get('applications', [PublicContentController::class, 'applications']);
     Route::get('applications/{slug}/content', [PublicContentController::class, 'applicationContent']);
     Route::get('applications/{slug}', [PublicContentController::class, 'application']);
+    Route::get('categories', [PublicContentController::class, 'categories']);
+    Route::get('categories/{slug}/contents', [PublicContentController::class, 'categoryContent']);
     Route::get('audio-video', [PublicContentController::class, 'audioVideo']);
     Route::get('audio-video/{slug}', [PublicContentController::class, 'audioVideoItem']);
 });
