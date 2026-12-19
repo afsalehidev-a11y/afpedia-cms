@@ -40,6 +40,8 @@
             <a href="{{ route('admin.module', 'media') }}" class="{{ request()->route('module') === 'media' ? 'active' : '' }}">رسانه‌ها</a>
             <a href="{{ route('admin.module', 'audio-video') }}" class="{{ request()->route('module') === 'audio-video' ? 'active' : '' }}">صوت و تصویر</a>
             <a href="{{ route('admin.module', 'categories') }}" class="{{ request()->route('module') === 'categories' ? 'active' : '' }}">دسته‌بندی‌ها</a>
+            <a href="{{ route('admin.module', 'menus') }}" class="{{ request()->route('module') === 'menus' ? 'active' : '' }}">مدیریت منوها</a>
+            <a href="{{ route('admin.module', 'settings') }}" class="{{ request()->route('module') === 'settings' ? 'active' : '' }}">تنظیمات عمومی</a>
         </nav>
     </aside>
     <section class="main">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Public;
 
 use App\Models\Application;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentTranslation;
 use App\Models\Media;
@@ -41,6 +42,9 @@ final class PublicContentController extends Controller
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
                 'content.media',
+                'content.author',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'translations' => fn ($q) => $q->where('locale', $filters['locale']),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->latest('updated_at');
@@ -55,6 +59,9 @@ final class PublicContentController extends Controller
             ->with([
                 'content.translations' => fn ($q) => $q->where('locale', $locale)->where('status', 'published'),
                 'content.media',
+                'content.author',
+                'content.categories' => fn ($q) => $q->where('is_active', true),
+                'content.categories.translations' => fn ($q) => $q->where('locale', $locale),
                 'translations' => fn ($q) => $q->where('locale', $locale),
                 'downloads' => fn ($q) => $q->where('is_active', true)->orderBy('position'),
             ])->firstOrFail();
@@ -91,6 +98,46 @@ final class PublicContentController extends Controller
             'categories.translations' => fn ($q) => $q->where('locale', $locale),
         ])->firstOrFail();
         return response()->json(['data' => $this->contentData($content, true)]);
+    }
+
+    public function categories(Request $request): JsonResponse
+    {
+        $filters = $this->filters($request);
+        $query = Category::query()->where('is_active', true)
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale']))
+            ->with(['translations' => fn ($q) => $q->where('locale', $filters['locale'])])
+            ->orderBy('position')->orderBy('id');
+        return $this->paginated($query->paginate($filters['per_page']), fn (Category $category) => [
+            'id' => $category->getKey(),
+            'scope' => $category->scope,
+            'name' => $category->translations->first()?->name,
+            'slug' => $category->translations->first()?->slug,
+            'description' => $category->translations->first()?->description,
+        ]);
+    }
+
+    public function categoryContent(string $slug, Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'locale' => ['required', 'string', 'max:12'],
+            'type' => ['sometimes', Rule::in(['audio', 'video'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $category = Category::query()->where('is_active', true)
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('slug', $slug))
+            ->firstOrFail();
+
+        $query = $category->contents()
+            ->whereIn('contents.type', isset($filters['type']) ? [$filters['type']] : ['audio', 'video'])
+            ->whereHas('translations', fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'))
+            ->with([
+                'translations' => fn ($q) => $q->where('locale', $filters['locale'])->where('status', 'published'),
+                'media',
+                'categories' => fn ($q) => $q->where('is_active', true),
+                'categories.translations' => fn ($q) => $q->where('locale', $filters['locale']),
+            ])->orderBy('contents.sort_order')->orderByDesc('contents.updated_at');
+
+        return $this->paginated($query->paginate($filters['per_page'] ?? 15), fn (Content $content) => $this->contentData($content, true));
     }
 
     public function applicationContent(string $slug, Request $request): JsonResponse
@@ -190,12 +237,19 @@ final class PublicContentController extends Controller
             ->values();
         return [
             'id' => $application->getKey(), 'title' => $translation?->title, 'slug' => $translation?->slug,
+            'author' => $application->content?->author?->name,
+            'author_id' => $application->content?->author_id,
             'excerpt' => $translation?->excerpt, 'body' => $translation?->body,
             'published_at' => $translation?->published_at?->toISOString(),
             'developer_name' => $application->developer_name, 'version' => $application->version,
             'package_identifier' => $application->package_identifier, 'platforms' => $application->platforms,
             'view_count' => $application->view_count, 'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes, 'average_rating' => $application->average_rating,
+            'categories' => $application->content?->categories?->map(fn ($category) => [
+                'id' => $category->getKey(),
+                'name' => $category->translations->first()?->name,
+                'slug' => $category->translations->first()?->slug,
+            ])->values() ?? [],
             'description' => $details?->description, 'prayer_text' => $details?->prayer_text,
             'privacy_policy' => $details?->privacy_policy, 'technical_info' => $details?->technical_info,
             'icon' => $byRole('icon')->first(), 'screenshots' => $byRole('screenshot'),

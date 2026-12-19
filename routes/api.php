@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\Admin\AudioVideoContentController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\PageController;
 use App\Http\Controllers\Api\Admin\MediaController;
+use App\Http\Controllers\Api\Admin\MenuController;
+use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Public\PublicSettingsController;
 use App\Http\Controllers\Api\Public\PublicContentController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,11 +18,15 @@ Route::get('/v1/health', fn () => response()->json([
 ]));
 
 Route::prefix('/v1/public')->group(function (): void {
+    Route::get('settings', PublicSettingsController::class);
+    Route::get('menus/{name}', [MenuController::class, 'publicShow']);
     Route::get('pages', [PublicContentController::class, 'pages']);
     Route::get('pages/{slug}', [PublicContentController::class, 'page']);
     Route::get('applications', [PublicContentController::class, 'applications']);
     Route::get('applications/{slug}/content', [PublicContentController::class, 'applicationContent']);
     Route::get('applications/{slug}', [PublicContentController::class, 'application']);
+    Route::get('categories', [PublicContentController::class, 'categories']);
+    Route::get('categories/{slug}/contents', [PublicContentController::class, 'categoryContent']);
     Route::get('audio-video', [PublicContentController::class, 'audioVideo']);
     Route::get('audio-video/{slug}', [PublicContentController::class, 'audioVideoItem']);
 });
@@ -33,6 +40,9 @@ Route::middleware(['auth:sanctum', 'active'])->get('/v1/user', function (Request
 });
 
 Route::prefix('/v1/admin')->middleware(['auth:sanctum', 'active', 'can:ContentEditors'])->group(function (): void {
+    Route::get('settings', [SettingsController::class, 'show']);
+    Route::put('settings', [SettingsController::class, 'update']);
+    Route::apiResource('menus', MenuController::class);
     Route::patch('audio-video-content/reorder', [AudioVideoContentController::class, 'reorder']);
     Route::put('categories/{id}/contents', [CategoryController::class, 'syncContents']);
     Route::get('categories/{id}/contents', [CategoryController::class, 'contents']);

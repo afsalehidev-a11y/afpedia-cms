@@ -27,7 +27,7 @@ final class AdminDashboardController
 
     public function module(string $module): View
     {
-        abort_unless(in_array($module, ['pages', 'applications', 'media', 'audio-video', 'categories'], true), 404);
+        abort_unless(in_array($module, ['pages', 'applications', 'media', 'audio-video', 'categories', 'menus', 'settings'], true), 404);
 
         return view('admin.module', ['module' => $module]);
     }
