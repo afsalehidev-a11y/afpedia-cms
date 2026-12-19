@@ -46,6 +46,27 @@ final class MenuController extends Controller
         return response()->json(['data' => $this->menuData($menu)], 201);
     }
 
+    public function publicShow(string $name, Request $request): JsonResponse
+    {
+        $locale = $request->validate(['locale' => ['required', 'string', 'max:12']])['locale'];
+        $menu = Menu::query()->where('name', $name)->where('locale', $locale)
+            ->with(['items.contentTranslation'])->firstOrFail();
+        $items = $menu->items->filter(function (MenuItem $item): bool {
+            return $item->content_translation_id === null
+                || ($item->contentTranslation && $item->contentTranslation->status === 'published');
+        })->values();
+
+        return response()->json(['data' => [
+            'name' => $menu->name,
+            'locale' => $menu->locale,
+            'items' => $items->map(fn (MenuItem $item) => [
+                'id' => $item->getKey(), 'parent_id' => $item->parent_id,
+                'label' => $item->label, 'url' => $item->url,
+                'slug' => $item->contentTranslation?->slug, 'position' => $item->position,
+            ])->values(),
+        ]]);
+    }
+
     public function show(int $id): JsonResponse
     {
         $menu = Menu::query()->with(['items.contentTranslation'])->findOrFail($id);
