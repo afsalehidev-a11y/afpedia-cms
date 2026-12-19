@@ -85,6 +85,31 @@ const configs = {
             ['position', 'ترتیب', 'number', '0'],
             ['is_active', 'فعال', 'select', '1|0']
         ]
+    },
+    menus: {
+        title: 'مدیریت منوها',
+        endpoint: '/api/v1/admin/menus',
+        columns: ['name', 'locale'],
+        fields: [
+            ['name', 'شناسه منو (مثلاً main)', 'text'],
+            ['locale', 'زبان', 'text', 'fa'],
+            ['items_json', 'آیتم‌ها (JSON)', 'textarea']
+        ]
+    },
+    settings: {
+        title: 'تنظیمات عمومی سایت',
+        endpoint: '/api/v1/admin/settings',
+        singleton: true,
+        columns: ['site_name', 'contact_email', 'contact_phone'],
+        fields: [
+            ['site_name', 'نام سایت', 'text'],
+            ['site_description', 'توضیحات سایت', 'textarea'],
+            ['contact_email', 'ایمیل تماس', 'email'],
+            ['contact_phone', 'تلفن تماس', 'text'],
+            ['address', 'نشانی', 'textarea'],
+            ['logo_media_id', 'شناسه فایل لوگو', 'number'],
+            ['social_links_json', 'شبکه‌های اجتماعی (JSON)', 'textarea']
+        ]
     }
 };
 
@@ -134,6 +159,11 @@ function valueFor(item, key) {
     if (key === 'media_id') return item.media?.id ?? '';
     if (key === 'category_ids' || key === 'application_ids') return item[key] || [];
     if (key === 'downloads_json') return JSON.stringify(item.downloads || [], null, 2);
+    if (key === 'items_json') return JSON.stringify((item.items || []).map(row => ({ id: row.id, label: row.label, url: row.url, content_translation_id: row.content_translation_id, position: row.position })), null, 2);
+    if (moduleName === 'settings') {
+        if (key === 'social_links_json') return JSON.stringify(item.social_links?.value || [], null, 2);
+        return item[key]?.value ?? '';
+    }
     if (key === 'description' && moduleName === 'applications') {
         const locale = $('fields')?.querySelector('[name="locale"]')?.value || 'fa';
         const translation = item.application_translations?.find(row => row.locale === locale)
@@ -177,7 +207,7 @@ async function load() {
         if (['pages', 'applications', 'audio-video'].includes(moduleName) && $('status-filter').value) params.set('status', $('status-filter').value);
         if (moduleName !== 'media') params.set('locale', 'fa');
         const result = await request(cfg.endpoint + '?' + params);
-        items = result.data || [];
+        items = cfg.singleton ? [result.data || {}] : (result.data || []);
         const responsePage = Number(result.meta?.current_page || currentPage);
         lastPage = Number(result.meta?.last_page || 1);
         if (currentPage > lastPage && currentPage > 1) {
@@ -205,8 +235,8 @@ function render() {
     $('table-body').innerHTML = filtered.length
         ? filtered.map(item => '<tr>' + columns.map(column =>
             '<td>' + escapeHtml(valueFor(item, column)) + '</td>').join('')
-            + '<td><button class="secondary edit" data-id="' + item.id + '">ویرایش</button> '
-            + '<button class="danger delete" data-id="' + item.id + '">حذف</button></td></tr>').join('')
+            + '<td><button class="secondary edit" data-id="' + (cfg.singleton ? 'settings' : item.id) + '">ویرایش</button> '
+            + (cfg.singleton ? '' : '<button class="danger delete" data-id="' + item.id + '">حذف</button>') + '</td></tr>').join('')
         : '<tr><td colspan="' + (columns.length + 1) + '">موردی یافت نشد.</td></tr>';
     const pagination = $('pagination');
     if (pagination) {
@@ -348,6 +378,14 @@ function formData() {
             data[key] = value ? String(value).split(',').map(part => part.trim()).filter(Boolean) : [];
         } else if (key === 'is_active') {
             data[key] = value === '1';
+        } else if (key === 'items_json') {
+            try { data.items = value.trim() ? JSON.parse(value) : []; }
+            catch (_) { throw new Error('ساختار JSON آیتم‌های منو معتبر نیست.'); }
+            if (!Array.isArray(data.items)) throw new Error('آیتم‌های منو باید آرایه JSON باشند.');
+        } else if (key === 'social_links_json') {
+            try { data.social_links = value.trim() ? JSON.parse(value) : []; }
+            catch (_) { throw new Error('ساختار JSON شبکه‌های اجتماعی معتبر نیست.'); }
+            if (!Array.isArray(data.social_links)) throw new Error('شبکه‌های اجتماعی باید آرایه JSON باشند.');
         } else if (key === 'downloads_json') {
             if (value.trim()) {
                 try { data.downloads = JSON.parse(value); }
@@ -400,12 +438,12 @@ $('item-form').addEventListener('submit', async event => {
             options = { method: 'POST', body };
         } else {
             options = {
-                method: editing ? 'PUT' : 'POST',
+                method: cfg.singleton || editing ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             };
         }
-        await request(cfg.endpoint + (editing ? '/' + editing.id : ''), options);
+        await request(cfg.endpoint + (cfg.singleton ? '' : (editing ? '/' + editing.id : '')), options);
         notify('اطلاعات با موفقیت ذخیره شد.', true);
         $('editor').hidden = true;
         await load();
@@ -425,7 +463,7 @@ $('table-body').addEventListener('click', async event => {
             return;
         }
         try {
-            const response = await request(cfg.endpoint + '/' + id);
+            const response = await request(cfg.endpoint + (cfg.singleton ? '' : '/' + id));
             const record = response.data;
             const merged = { ...record, ...(record.translations?.find(row => row.locale === 'fa') || record.translations?.[0] || {}) };
             if (moduleName === 'audio-video') {
