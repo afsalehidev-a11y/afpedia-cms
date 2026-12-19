@@ -1,4 +1,4 @@
-name: PHP CI
+name: PHP CI # Azar MVP completion branch validation
 on:
   push:
     branches: [main, migration/php-laravel-final, fix/azar-mvp-completion]
