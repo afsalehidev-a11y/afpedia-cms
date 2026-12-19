@@ -372,6 +372,7 @@ final class ApplicationController extends Controller
             'installation_count' => $application->installation_count,
             'total_votes' => $application->total_votes,
             'average_rating' => $application->average_rating,
+            'category_ids' => $application->content?->categories?->modelKeys() ?? [],
             'downloads' => $application->downloads->map(fn ($download) => [
                 'id' => $download->getKey(),
                 'store' => $download->store,
